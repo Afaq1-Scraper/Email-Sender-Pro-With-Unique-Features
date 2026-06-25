@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Email Status</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #302b63;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .success {
+            color: #48bb78;
+        }
+        .error {
+            color: #fc8181;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        .btn:hover {
+            background: #5a67d8;
+        }
+        .details {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .detail-row {
+            padding: 5px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="success">Email Sent Successfully!</h1>
+        <div class="details">
+            <div class="detail-row"><strong>Status:</strong> Email delivered</div>
+            <div class="detail-row"><strong>To:</strong> Recipient(s)</div>
+        </div>
+        <a href="/" class="btn">Send Another Email</a>
+    </div>
+</body>
+</html>

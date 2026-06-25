@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Sender </title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      background: #0a0618;
+      color: #ffffff;
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .glow-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: 
+        radial-gradient(circle at 15% 20%, rgba(255, 50, 100, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(0, 200, 255, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 30% 70%, rgba(0, 255, 150, 0.10) 0%, transparent 40%);
+      animation: glowPulse 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes glowPulse {
+      0% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+
+    .texture-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 920px;
+      width: 100%;
+      background: rgba(8, 6, 25, 0.55);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 56px;
+      padding: 48px 56px 38px;
+      box-shadow: 0 50px 140px rgba(0, 0, 0, 0.9), 
+                  0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+                  0 0 80px rgba(255, 50, 100, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transition: all 0.3s ease;
+      animation: cardFloat 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes cardFloat {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-5px); }
+    }
+
+    .container:hover {
+      box-shadow: 0 60px 160px rgba(0, 0, 0, 0.95), 
+                  0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                  0 0 120px rgba(255, 50, 100, 0.12);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 32px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-icon {
+      font-size: 42px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35, #ffd93d, #00d4ff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 40px rgba(255, 45, 85, 0.3));
+      animation: iconPulse 2.5s ease-in-out infinite, gradShift 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes iconPulse {
+      0%, 100% { filter: drop-shadow(0 0 20px rgba(255, 45, 85, 0.2)); }
+      50% { filter: drop-shadow(0 0 60px rgba(255, 107, 53, 0.5)); }
+    }
+
+    @keyframes gradShift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    header h1 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffd93d, #ff6b35, #ff2d55, #00d4ff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradShift 4s ease-in-out infinite alternate;
+    }
+
+    .badge {
+      background: rgba(255, 45, 85, 0.10);
+      backdrop-filter: blur(8px);
+      padding: 5px 22px;
+      border-radius: 60px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ff8fa3;
+      border: 1px solid rgba(255, 45, 85, 0.12);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .badge i {
+      font-size: 12px;
+      color: #ff2d55;
+    }
+
+    header p {
+      width: 100%;
+      margin-top: 10px;
+      color: #b8c8e8;
+      font-size: 15px;
+      font-weight: 400;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header p i {
+      color: #ff6b35;
+      font-size: 14px;
+    }
+
+    .form-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .form-title i {
+      font-size: 26px;
+      background: linear-gradient(145deg, #ff2d55, #ffd93d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      padding: 8px 12px;
+      border-radius: 16px;
+      background-color: rgba(255, 45, 85, 0.06);
+      border: 1px solid rgba(255, 45, 85, 0.08);
+    }
+
+    .form-title .accent-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255, 45, 85, 0.3), rgba(255, 215, 0, 0.3), transparent);
+      margin-left: 6px;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #e8edff;
+      letter-spacing: 0.2px;
+      margin-bottom: 8px;
+    }
+
+    label i {
+      font-size: 15px;
+      width: 20px;
+      background: linear-gradient(145deg, #ff2d55, #ffd93d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 15px 20px;
+      background: rgba(4, 2, 18, 0.35);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #ffffff;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #8a9bbd;
+      font-weight: 400;
+      opacity: 0.6;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #ff2d55;
+      background: rgba(8, 6, 25, 0.5);
+      box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
+      transform: translateY(-1px);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 140px;
+      line-height: 1.6;
+    }
+
+    .hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #a0b0d0;
+      margin-top: 6px;
+      padding: 3px 16px 3px 12px;
+      border-radius: 40px;
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    .hint i {
+      font-size: 11px;
+      color: #ff6b35;
+    }
+
+    .password-help {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 14px 18px;
+      background: rgba(255, 45, 85, 0.04);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 45, 85, 0.06);
+      transition: all 0.3s ease;
+    }
+
+    .password-help:hover {
+      background: rgba(255, 45, 85, 0.07);
+      border-color: rgba(255, 45, 85, 0.12);
+    }
+
+    .password-help i {
+      font-size: 18px;
+      color: #ffd93d;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .password-help-content {
+      font-size: 13px;
+      color: #b0c1e0;
+      line-height: 1.6;
+    }
+
+    .password-help-content strong {
+      color: #ffd93d;
+      font-weight: 700;
+    }
+
+    .password-help-content .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-top: 6px;
+    }
+
+    .password-help-content .step {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 3px 12px 3px 8px;
+      border-radius: 40px;
+      font-size: 12px;
+      color: #d0ddf0;
+      border: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    .password-help-content .step i {
+      font-size: 10px;
+      color: #ff2d55;
+      background: transparent;
+      -webkit-text-fill-color: #ff2d55;
+    }
+
+    .password-help-content .note {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #9aabca;
+    }
+
+    .password-help-content .note i {
+      font-size: 11px;
+      color: #ff6b35;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      background: rgba(30, 27, 60, 0.08);
+      backdrop-filter: blur(8px);
+      padding: 12px 24px;
+      border-radius: 60px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      transition: all 0.3s ease;
+    }
+
+    .checkbox-group:hover {
+      border-color: rgba(255, 45, 85, 0.12);
+      background: rgba(40, 35, 75, 0.08);
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #ff2d55;
+      cursor: pointer;
+      filter: drop-shadow(0 0 10px rgba(255, 45, 85, 0.15));
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+
+    .checkbox-group label {
+      margin-bottom: 0;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 15px;
+      color: #e8edff;
+    }
+
+    .checkbox-group .hint {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: #a0b0d0;
+    }
+
+    .bulk-email-section {
+      display: block;
+      margin-top: 10px;
+      padding: 20px 24px;
+      background: rgba(16, 13, 40, 0.18);
+      backdrop-filter: blur(8px);
+      border-radius: 28px;
+      border: 1px solid rgba(255, 45, 85, 0.04);
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+    }
+
+    .bulk-email-section label {
+      color: #d6e0f0;
+      font-weight: 600;
+    }
+
+    .bulk-email-section input[type="text"] {
+      background: rgba(0, 0, 0, 0.12);
+      border-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .bulk-email-section input[type="text"]:focus {
+      border-color: #ff2d55;
+      background: rgba(10, 8, 30, 0.25);
+    }
+
+    .bulk-email-section .hint {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin-top: 10px;
+      color: #b0c1e0;
+    }
+
+    .bulk-email-section .hint strong {
+      background: linear-gradient(135deg, #ff2d55, #ffd93d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+    }
+
+    .file-upload-wrapper {
+      width: 100%;
+    }
+
+    .file-upload-area {
+      position: relative;
+      padding: 30px 20px;
+      background: rgba(4, 2, 18, 0.25);
+      backdrop-filter: blur(8px);
+      border: 2px dashed rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .file-upload-area:hover {
+      border-color: rgba(255, 45, 85, 0.3);
+      background: rgba(8, 6, 25, 0.35);
+      transform: translateY(-1px);
+      box-shadow: 0 0 40px rgba(255, 45, 85, 0.04);
+    }
+
+    .file-upload-area.dragover {
+      border-color: #ff2d55;
+      background: rgba(255, 45, 85, 0.06);
+      box-shadow: 0 0 60px rgba(255, 45, 85, 0.06);
+    }
+
+    .file-upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .file-list {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px 6px 10px;
+      background: rgba(255, 45, 85, 0.06);
+      border: 1px solid rgba(255, 45, 85, 0.08);
+      border-radius: 40px;
+      font-size: 13px;
+      color: #d0ddf0;
+      animation: fileAppear 0.3s ease;
+    }
+
+    @keyframes fileAppear {
+      0% { opacity: 0; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .file-item i {
+      font-size: 14px;
+      color: #ff6b35;
+    }
+
+    .file-item .file-size {
+      font-size: 11px;
+      color: #8a9bbd;
+      margin-left: 2px;
+    }
+
+    .file-item .file-remove {
+      margin-left: 4px;
+      cursor: pointer;
+      color: #fc8181;
+      font-size: 12px;
+      transition: color 0.2s;
+      background: none;
+      border: none;
+      padding: 2px 6px;
+    }
+
+    .file-item .file-remove:hover {
+      color: #ff2d55;
+    }
+
+    .file-upload-area p {
+      margin: 0;
+    }
+
+    .file-upload-area .fa-cloud-upload-alt {
+      display: block;
+    }
+
+    /* Email Import Section Styles */
+    .import-section {
+      margin-top: 16px;
+      padding: 16px 20px;
+      background: rgba(16, 13, 40, 0.12);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .import-section .import-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .import-section .import-header i {
+      color: #ff6b35;
+      font-size: 18px;
+    }
+
+    .import-section .import-header span {
+      color: #b8c8e8;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .import-upload-area {
+      position: relative;
+      padding: 20px 15px;
+      background: rgba(4, 2, 18, 0.20);
+      border: 2px dashed rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .import-upload-area:hover {
+      border-color: rgba(255, 45, 85, 0.2);
+      background: rgba(8, 6, 25, 0.25);
+    }
+
+    .import-upload-area.dragover {
+      border-color: #ff2d55;
+      background: rgba(255, 45, 85, 0.05);
+    }
+
+    .import-upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .import-upload-area i {
+      font-size: 24px;
+      color: #ff6b35;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .import-upload-area p {
+      color: #a0b0d0;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .import-upload-area .supported-formats {
+      color: #6a7b9e;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .import-notification {
+      margin-top: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .import-notification.success {
+      display: block;
+      background: rgba(72, 187, 120, 0.10);
+      border: 1px solid rgba(72, 187, 120, 0.15);
+      color: #48bb78;
+    }
+
+    .import-notification.error {
+      display: block;
+      background: rgba(252, 129, 129, 0.10);
+      border: 1px solid rgba(252, 129, 129, 0.15);
+      color: #fc8181;
+    }
+
+    .import-notification.info {
+      display: block;
+      background: rgba(102, 126, 234, 0.10);
+      border: 1px solid rgba(102, 126, 234, 0.15);
+      color: #667eea;
+    }
+
+    .import-notification i {
+      margin-right: 8px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 30px;
+    }
+
+    button {
+      padding: 16px 40px;
+      border: none;
+      border-radius: 60px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1);
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-width: 160px;
+    }
+
+    button[type="submit"] {
+      background: linear-gradient(145deg, #ff2d55, #ff6b35, #ffd93d, #00d4ff);
+      background-size: 300% 300%;
+      color: #0a0618;
+      font-weight: 800;
+      box-shadow: 0 8px 40px rgba(255, 45, 85, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      animation: btnGrad 3.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes btnGrad {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    button[type="submit"]:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 12px 56px rgba(255, 45, 85, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    button[type="submit"]:active {
+      transform: scale(0.98);
+    }
+
+    button[type="reset"] {
+      background: rgba(255, 255, 255, 0.03);
+      color: #d6e0f0;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    button[type="reset"]:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.08);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      color: #ffffff;
+    }
+
+    button i {
+      font-size: 17px;
+      opacity: 0.9;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 30px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 40px;
+      color: #d6e0f0;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-download:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 45, 85, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-download i {
+      color: #ff6b35;
+      font-size: 18px;
+    }
+
+    .download-section {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 38px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.03);
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 16px 28px;
+    }
+
+    footer p {
+      color: #889bc0;
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    footer strong {
+      background: linear-gradient(135deg, #ffd93d, #ff2d55, #00d4ff);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 800;
+      animation: gradShift 3s ease-in-out infinite alternate;
+    }
+
+    footer .footer-divider {
+      display: inline-block;
+      width: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, #ff2d55, #ffd93d);
+      border-radius: 12px;
+      margin: 0 10px;
+      vertical-align: middle;
+      opacity: 0.2;
+    }
+
+    footer .social-icon {
+      color: #6a7b9e;
+      margin: 0 5px;
+      transition: color 0.2s;
+      font-size: 14px;
+    }
+    footer .social-icon:hover { 
+      background: linear-gradient(135deg, #ff2d55, #ffd93d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 28px 24px; border-radius: 40px; }
+      header h1 { font-size: 28px; }
+      .button-group { flex-direction: column; }
+      button { width: 100%; padding: 15px 20px; }
+      .header-left { width: 100%; }
+      .badge { margin-top: 6px; }
+      .checkbox-group { border-radius: 40px; padding: 12px 18px; flex-wrap: wrap; }
+      .bulk-email-section { padding: 16px 18px; }
+      .password-help { flex-direction: column; padding: 12px 16px; }
+      .password-help-content .steps { flex-direction: column; }
+      .import-section { padding: 12px 14px; }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 14px 10px; }
+      .container { padding: 20px 16px; border-radius: 32px; }
+      header h1 { font-size: 22px; }
+      .form-title { font-size: 19px; }
+      .form-title i { font-size: 18px; padding: 5px 10px; }
+      input, textarea { padding: 13px 16px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+  <div class="glow-overlay"></div>
+  <div class="texture-overlay"></div>
+
+  <div class="container">
+
+    <header>
+      <div class="header-left">
+        <i class="fas fa-paper-plane header-icon"></i>
+        <h1>Email Sender</h1>
+      </div>
+      <div class="badge">
+        <i class="fas fa-shield-alt"></i> secure · pro
+      </div>
+      <p>
+        <i class="fas fa-arrow-right"></i> Professional email delivery made simple
+      </p>
+    </header>
+
+    <main>
+      <div class="form-title">
+        <i class="fas fa-feather-alt"></i> Compose New Email
+        <span class="accent-line"></span>
+      </div>
+
+      <form action="/send-email" method="post" enctype="multipart/form-data" id="emailForm">
+
+        <div class="form-group">
+          <label for="senderEmail"><i class="fas fa-user-circle"></i> Sender Email</label>
+          <input type="email" id="senderEmail" name="senderEmail"
+                 placeholder="your-email@domain.com" required>
+          <span class="hint"><i class="fas fa-check-circle"></i> Must be a valid email address</span>
+        </div>
+
+        <div class="form-group">
+          <label for="appPassword"><i class="fas fa-key"></i> App Password</label>
+          <input type="password" id="appPassword" name="appPassword"
+                 placeholder="Enter your app-specific password" required>
+          <span class="hint"><i class="fas fa-lock"></i> Use an app-specific password for better security</span>
+          
+          <div class="password-help">
+            <i class="fas fa-lightbulb"></i>
+            <div class="password-help-content">
+              <strong>Where to find your App Password?</strong>
+              <div class="steps">
+                <span class="step"><i class="fas fa-chevron-right"></i> Go to <strong>Google Account</strong></span>
+                <span class="step"><i class="fas fa-chevron-right"></i> Security → <strong>2-Step Verification</strong></span>
+                <span class="step"><i class="fas fa-chevron-right"></i> App passwords → <strong>Generate</strong></span>
+                <span class="step"><i class="fas fa-chevron-right"></i> Select <strong>Mail</strong> &amp; <strong>Device</strong></span>
+                <span class="step"><i class="fas fa-chevron-right"></i> Copy the <strong>16-digit password</strong></span>
+              </div>
+              <div class="note">
+                <i class="fas fa-info-circle"></i> 
+                Note: 2-Step Verification must be ON.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="recipientEmails"><i class="fas fa-envelopes"></i> Recipient(s)</label>
+          <input type="text" id="recipientEmails" name="recipientEmails"
+                 placeholder="friend@example.com, colleague@company.com" required>
+          <span class="hint"><i class="fas fa-comma"></i> Separate multiple addresses with commas</span>
+        </div>
+
+        <div class="form-group">
+          <label for="subject"><i class="fas fa-heading"></i> Subject</label>
+          <input type="text" id="subject" name="subject"
+                 placeholder="Clear, concise subject line" required>
+        </div>
+
+        <div class="form-group">
+          <label for="message"><i class="fas fa-message"></i> Message</label>
+          <textarea id="message" name="message" rows="6"
+                    placeholder="Write your message — be clear and professional." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="attachments"><i class="fas fa-paperclip"></i> Attachments</label>
+          <div class="file-upload-wrapper">
+            <div class="file-upload-area" id="fileDropZone">
+              <i class="fas fa-cloud-upload-alt" style="font-size: 28px; color: #ff6b35; margin-bottom: 10px; display: block;"></i>
+              <p style="color: #b8c8e8; font-size: 14px;">Drag & drop files here or click to browse</p>
+              <p style="color: #8a9bbd; font-size: 12px; margin-top: 4px;">Supported: JPG, PNG, GIF, WEBP, PDF, DOCX, TXT, XLSX, PPTX, MP4, MOV, AVI, MKV & more</p>
+              <input type="file" id="attachments" name="attachments" multiple>
+            </div>
+            <div id="fileList" class="file-list"></div>
+            <span class="hint"><i class="fas fa-info-circle"></i> Max 25MB per file. Click to select multiple files.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="checkbox-group">
+            <input type="checkbox" id="bulkMode" name="bulkMode">
+            <label for="bulkMode"><i class="fas fa-layer-group"></i> Bulk Email Mode</label>
+            <span class="hint"><i class="fas fa-arrow-trend-up"></i> Send to all recipients at once</span>
+          </div>
+        </div>
+
+        <div class="form-group bulk-email-section">
+          <label for="bulkEmailList"><i class="fas fa-list-ul"></i> Bulk Recipients</label>
+          <input type="text" id="bulkEmailList" name="bulkEmailList"
+                 placeholder="user1@example.com, user2@example.com, ...">
+          
+          <!-- Email Import Feature -->
+          <div class="import-section">
+            <div class="import-header">
+              <i class="fas fa-file-import"></i>
+              <span>Import Email List from File</span>
+            </div>
+            
+            <div class="import-upload-area" id="importDropZone">
+              <i class="fas fa-cloud-upload-alt"></i>
+              <p>Drag & drop or click to upload</p>
+              <div class="supported-formats">Supports: CSV, TXT, PDF, DOCX</div>
+              <input type="file" id="importFileInput" accept=".csv,.txt,.pdf,.docx">
+            </div>
+            
+            <div id="importNotification" class="import-notification"></div>
+          </div>
+          
+          <span class="hint">
+            <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Add all recipient emails here when Bulk Mode is enabled.
+            Separate each email with a comma. You can also import from a file.
+          </span>
+        </div>
+
+        <div class="button-group">
+          <button type="submit"><i class="fas fa-paper-plane"></i> Send Email</button>
+          <button type="reset"><i class="fas fa-undo-alt"></i> Clear Form</button>
+        </div>
+
+      </form>
+
+      <div class="download-section">
+        <a href="/download-csv" class="btn-download">
+          <i class="fas fa-file-csv"></i>
+          Download Email History (CSV)
+        </a>
+      </div>
+
+    </main>
+
+    <footer>
+      <p>
+        <strong>&copy; 2026 Email Sender</strong>
+        <span class="footer-divider"></span>
+        All rights reserved.
+      </p>
+      <p>
+        <i class="fas fa-code social-icon"></i>
+        <i class="fas fa-cloud social-icon"></i>
+        <i class="fas fa-bolt social-icon"></i>
+        <span style="margin-left: 6px;">built with <i class="fas fa-heart" style="color: #ff2d55; font-size: 13px;"></i></span>
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    (function() {
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let width, height;
+      let particles = [];
+      const NUM_PARTICLES = 180;
+      const CONNECTION_DIST = 170;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      class Particle {
+        constructor() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.vx = (Math.random() - 0.5) * 1.2;
+          this.vy = (Math.random() - 0.5) * 1.2;
+          this.radius = Math.random() * 3.5 + 1.8;
+          const hues = [340, 20, 50, 190, 310, 120];
+          this.hue = hues[Math.floor(Math.random() * hues.length)] + (Math.random() - 0.5) * 15;
+          this.sat = 85 + Math.random() * 15;
+          this.light = 70 + Math.random() * 20;
+        }
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          if (this.x < 0 || this.x > width) this.vx *= -1;
+          if (this.y < 0 || this.y > height) this.vy *= -1;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${this.hue}, ${this.sat}%, ${this.light}%, 0.8)`;
+          ctx.fill();
+          ctx.shadowColor = `hsla(${this.hue}, 90%, 80%, 0.4)`;
+          ctx.shadowBlur = 30;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      for (let i = 0; i < NUM_PARTICLES; i++) {
+        particles.push(new Particle());
+      }
+
+      function drawConnections() {
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < CONNECTION_DIST) {
+              const alpha = 1 - (dist / CONNECTION_DIST);
+              const hue1 = particles[i].hue;
+              const hue2 = particles[j].hue;
+              const avgHue = (hue1 + hue2) / 2;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = `hsla(${avgHue}, 80%, 80%, ${alpha * 0.25})`;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function drawStars() {
+        for (let i = 0; i < 100; i++) {
+          const sx = (i * 137.508) % width;
+          const sy = (i * 269.134) % height;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 0.5 + Math.random() * 0.6, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(40, 80%, 90%, ${0.08 + Math.random() * 0.15})`;
+          ctx.fill();
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        const grad = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, width*0.8);
+        grad.addColorStop(0, 'rgba(10, 8, 30, 0.0)');
+        grad.addColorStop(1, 'rgba(6, 4, 20, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let p of particles) {
+          p.update();
+          p.draw();
+        }
+        drawConnections();
+        drawStars();
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        resize();
+        for (let p of particles) {
+          p.x = Math.min(Math.max(p.x, 0), width);
+          p.y = Math.min(Math.max(p.y, 0), height);
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function() {
+      const bulkCheck = document.getElementById('bulkMode');
+      const bulkSection = document.querySelector('.bulk-email-section');
+      if (bulkCheck && bulkSection) {
+        bulkSection.style.display = bulkCheck.checked ? 'block' : 'none';
+        bulkCheck.addEventListener('change', function() {
+          bulkSection.style.display = this.checked ? 'block' : 'none';
+        });
+      }
+    })();
+  </script>
+
+  <script>
+    (function() {
+      const fileInput = document.getElementById('attachments');
+      const fileList = document.getElementById('fileList');
+      const dropZone = document.getElementById('fileDropZone');
+      const MAX_FILE_SIZE = 25 * 1024 * 1024;
+      
+      if (!fileInput || !fileList) return;
+      
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+      
+      function getFileIcon(filename) {
+        const ext = filename.split('.').pop().toLowerCase();
+        const iconMap = {
+          'jpg': 'fa-image', 'jpeg': 'fa-image', 'png': 'fa-image',
+          'gif': 'fa-image', 'webp': 'fa-image', 'bmp': 'fa-image',
+          'svg': 'fa-image', 'ico': 'fa-image',
+          'pdf': 'fa-file-pdf', 'docx': 'fa-file-word', 'doc': 'fa-file-word',
+          'txt': 'fa-file-alt', 'xlsx': 'fa-file-excel', 'xls': 'fa-file-excel',
+          'pptx': 'fa-file-powerpoint', 'ppt': 'fa-file-powerpoint',
+          'odt': 'fa-file-alt', 'ods': 'fa-file-alt', 'odp': 'fa-file-alt',
+          'rtf': 'fa-file-alt', 'csv': 'fa-file-csv',
+          'mp4': 'fa-file-video', 'mov': 'fa-file-video', 'avi': 'fa-file-video',
+          'mkv': 'fa-file-video', 'wmv': 'fa-file-video', 'flv': 'fa-file-video',
+          'webm': 'fa-file-video', 'm4v': 'fa-file-video',
+          'mp3': 'fa-file-audio', 'wav': 'fa-file-audio', 'aac': 'fa-file-audio',
+          'flac': 'fa-file-audio', 'ogg': 'fa-file-audio', 'wma': 'fa-file-audio',
+          'zip': 'fa-file-archive', 'rar': 'fa-file-archive', '7z': 'fa-file-archive',
+          'tar': 'fa-file-archive', 'gz': 'fa-file-archive',
+          'json': 'fa-code', 'xml': 'fa-code', 'yaml': 'fa-code',
+          'yml': 'fa-code', 'md': 'fa-file-alt',
+          'html': 'fa-code', 'css': 'fa-code', 'js': 'fa-code'
+        };
+        return iconMap[ext] || 'fa-file';
+      }
+      
+      function updateFileList() {
+        const files = fileInput.files;
+        fileList.innerHTML = '';
+        
+        if (files.length === 0) {
+          return;
+        }
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const size = formatSize(file.size);
+          const icon = getFileIcon(file.name);
+          
+          if (file.size > MAX_FILE_SIZE) {
+            alert('File "' + file.name + '" exceeds the 25MB limit.');
+            continue;
+          }
+          
+          const item = document.createElement('span');
+          item.className = 'file-item';
+          item.innerHTML = `
+            <i class="fas ${icon}"></i>
+            <span>${file.name}</span>
+            <span class="file-size">(${size})</span>
+            <button type="button" class="file-remove" data-index="${i}">
+              <i class="fas fa-times"></i>
+            </button>
+          `;
+          
+          const removeBtn = item.querySelector('.file-remove');
+          removeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const idx = parseInt(this.dataset.index);
+            const dt = new DataTransfer();
+            const remainingFiles = Array.from(fileInput.files).filter((_, index) => index !== idx);
+            remainingFiles.forEach(f => dt.items.add(f));
+            fileInput.files = dt.files;
+            updateFileList();
+          });
+          
+          fileList.appendChild(item);
+        }
+      }
+      
+      fileInput.addEventListener('change', updateFileList);
+      
+      if (dropZone) {
+        ['dragenter', 'dragover'].forEach(eventName => {
+          dropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.add('dragover');
+          });
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+          dropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+          });
+        });
+        
+        dropZone.addEventListener('drop', function(e) {
+          const dt = e.dataTransfer;
+          if (dt.files.length > 0) {
+            const existingFiles = Array.from(fileInput.files);
+            const newFiles = Array.from(dt.files);
+            const allFiles = [...existingFiles, ...newFiles];
+            const dt2 = new DataTransfer();
+            allFiles.forEach(f => dt2.items.add(f));
+            fileInput.files = dt2.files;
+            updateFileList();
+          }
+        });
+      }
+    })();
+  </script>
+
+  <!-- Email Import Script -->
+  <script>
+    (function() {
+      const importInput = document.getElementById('importFileInput');
+      const importDropZone = document.getElementById('importDropZone');
+      const notification = document.getElementById('importNotification');
+      const bulkEmailList = document.getElementById('bulkEmailList');
+      
+      if (!importInput || !notification || !bulkEmailList) return;
+      
+      function showNotification(message, type) {
+        notification.className = 'import-notification ' + type;
+        notification.innerHTML = '<i class="fas ' + 
+          (type === 'success' ? 'fa-check-circle' : 
+           type === 'error' ? 'fa-exclamation-circle' : 
+           'fa-info-circle') + '"></i> ' + message;
+        notification.style.display = 'block';
+        
+        // Auto hide after 8 seconds
+        clearTimeout(notification._timeout);
+        notification._timeout = setTimeout(function() {
+          notification.style.display = 'none';
+        }, 8000);
+      }
+      
+      function processFile(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        showNotification('Processing file...', 'info');
+        
+        fetch('/extract-emails', {
+          method: 'POST',
+          body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Fill the bulk email list with extracted emails
+            if (data.emails && data.emails.length > 0) {
+              bulkEmailList.value = data.emails.join(', ');
+              showNotification(data.message + ' ' + data.count + ' email addresses extracted.', 'success');
+            } else {
+              showNotification('No valid email addresses found in the uploaded file.', 'error');
+            }
+          } else {
+            showNotification(data.message, 'error');
+          }
+        })
+        .catch(error => {
+          showNotification('Unable to process the uploaded file. Please upload a valid supported file.', 'error');
+        });
+      }
+      
+      // File input change handler
+      importInput.addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+          const file = this.files[0];
+          const ext = file.name.split('.').pop().toLowerCase();
+          const supported = ['csv', 'txt', 'pdf', 'docx'];
+          
+          if (!supported.includes(ext)) {
+            showNotification('Unsupported file format. Please upload CSV, TXT, PDF, or DOCX.', 'error');
+            this.value = '';
+            return;
+          }
+          
+          if (file.size === 0) {
+            showNotification('Uploaded file is empty. Please select a file containing email addresses.', 'error');
+            this.value = '';
+            return;
+          }
+          
+          processFile(file);
+        }
+      });
+      
+      // Drag and drop support for import
+      if (importDropZone) {
+        ['dragenter', 'dragover'].forEach(eventName => {
+          importDropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.add('dragover');
+          });
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+          importDropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+          });
+        });
+        
+        importDropZone.addEventListener('drop', function(e) {
+          const dt = e.dataTransfer;
+          if (dt.files && dt.files.length > 0) {
+            const file = dt.files[0];
+            const ext = file.name.split('.').pop().toLowerCase();
+            const supported = ['csv', 'txt', 'pdf', 'docx'];
+            
+            if (!supported.includes(ext)) {
+              showNotification('Unsupported file format. Please upload CSV, TXT, PDF, or DOCX.', 'error');
+              return;
+            }
+            
+            if (file.size === 0) {
+              showNotification('Uploaded file is empty. Please select a file containing email addresses.', 'error');
+              return;
+            }
+            
+            // Update file input
+            const dt2 = new DataTransfer();
+            dt2.items.add(file);
+            importInput.files = dt2.files;
+            
+            processFile(file);
+          }
+        });
+      }
+    })();
+  </script>
+
+</body>
+</html>
