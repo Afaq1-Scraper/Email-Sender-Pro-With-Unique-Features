@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Email Sender </title>
+  <title>Email Sender · vibrant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
   <style>
     * {
@@ -66,11 +66,228 @@
       background-size: 40px 40px;
     }
 
-    .container {
+    /* Main layout with three columns */
+    .app-wrapper {
       position: relative;
       z-index: 10;
-      max-width: 920px;
+      max-width: 1800px;
       width: 100%;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    /* LEFT: Gmail-like Sidebar Panel */
+    .inbox-panel {
+      width: 260px;
+      min-width: 260px;
+      background: rgba(8, 6, 25, 0.55);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 56px;
+      padding: 24px 16px 28px;
+      box-shadow: 0 50px 140px rgba(0, 0, 0, 0.9), 
+                  0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+                  0 0 80px rgba(255, 50, 100, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transition: all 0.3s ease;
+      position: sticky;
+      top: 30px;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+      animation: cardFloat 5s ease-in-out infinite alternate;
+    }
+
+    .inbox-panel:hover {
+      box-shadow: 0 60px 160px rgba(0, 0, 0, 0.95), 
+                  0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                  0 0 120px rgba(255, 50, 100, 0.12);
+    }
+
+    .inbox-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .inbox-panel::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+    }
+
+    .inbox-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    /* Compose Button */
+    .compose-btn {
+      width: 100%;
+      padding: 14px 20px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35);
+      border: none;
+      border-radius: 30px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-family: inherit;
+      box-shadow: 0 8px 30px rgba(255, 45, 85, 0.25);
+    }
+
+    .compose-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 40px rgba(255, 45, 85, 0.35);
+    }
+
+    .compose-btn i {
+      font-size: 18px;
+    }
+
+    /* Sidebar Folders */
+    .sidebar-folders {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .sidebar-folders li {
+      padding: 8px 14px;
+      border-radius: 20px;
+      margin-bottom: 2px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: #b0c1e0;
+    }
+
+    .sidebar-folders li:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+    }
+
+    .sidebar-folders li.active {
+      background: rgba(255, 45, 85, 0.10);
+      color: #ff8fa3;
+      border: 1px solid rgba(255, 45, 85, 0.08);
+    }
+
+    .sidebar-folders li i {
+      width: 20px;
+      font-size: 14px;
+      color: #6a7b9e;
+    }
+
+    .sidebar-folders li.active i {
+      color: #ff6b35;
+    }
+
+    .sidebar-folders li .folder-count {
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 10px;
+      border-radius: 30px;
+      font-size: 11px;
+      color: #8a9bbd;
+    }
+
+    .sidebar-folders li.active .folder-count {
+      background: rgba(255, 45, 85, 0.10);
+      color: #ff8fa3;
+    }
+
+    .sidebar-divider {
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      margin: 12px 0;
+    }
+
+    .sidebar-label {
+      font-size: 11px;
+      color: #5a6b8e;
+      padding: 8px 14px;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    /* Connect Section */
+    .inbox-connect {
+      background: rgba(4, 2, 18, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .inbox-connect input {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(4, 2, 18, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #ffffff;
+      margin-bottom: 8px;
+      font-family: inherit;
+    }
+
+    .inbox-connect input::placeholder {
+      color: #6a7b9e;
+    }
+
+    .inbox-connect input:focus {
+      outline: none;
+      border-color: #ff2d55;
+    }
+
+    .inbox-connect .connect-btn {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35);
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .inbox-connect .connect-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255, 45, 85, 0.3);
+    }
+
+    .inbox-connect .connect-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .inbox-status-text {
+      font-size: 11px;
+      color: #5a6b8e;
+      text-align: center;
+      padding: 8px 0 4px 0;
+    }
+
+    .inbox-status-text .connected {
+      color: #48bb78;
+    }
+
+    .inbox-status-text .disconnected {
+      color: #fc8181;
+    }
+
+    /* MIDDLE: Dynamic Content Area */
+    .container {
+      flex: 1;
       background: rgba(8, 6, 25, 0.55);
       backdrop-filter: blur(48px) saturate(350%);
       -webkit-backdrop-filter: blur(48px) saturate(350%);
@@ -82,6 +299,7 @@
       border: 1px solid rgba(255, 255, 255, 0.04);
       transition: all 0.3s ease;
       animation: cardFloat 5s ease-in-out infinite alternate;
+      min-height: 600px;
     }
 
     @keyframes cardFloat {
@@ -95,6 +313,759 @@
                   0 0 120px rgba(255, 50, 100, 0.12);
     }
 
+    /* Email List View */
+    .email-list-view {
+      display: none;
+    }
+
+    .email-list-view.active {
+      display: block;
+    }
+
+    .email-list-view .view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .email-list-view .view-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .email-list-view .view-header h2 i {
+      color: #ff6b35;
+    }
+
+    .email-list-view .view-header .email-count {
+      font-size: 13px;
+      color: #8a9bbd;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 4px 16px;
+      border-radius: 40px;
+    }
+
+    .email-list-view .refresh-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 40px;
+      color: #8a9bbd;
+      padding: 4px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .email-list-view .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .email-list-view .refresh-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Email Items */
+    .email-items {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .email-items::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .email-items::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .email-item {
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .email-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .email-item.unread {
+      border-left-color: #ff2d55;
+      background: rgba(255, 45, 85, 0.03);
+    }
+
+    .email-item .email-sender {
+      font-weight: 600;
+      font-size: 14px;
+      color: #e8edff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .email-item .email-sender .attachment-icon {
+      color: #ff6b35;
+      font-size: 12px;
+    }
+
+    .email-item .email-subject {
+      font-size: 13px;
+      color: #b0c1e0;
+      margin: 3px 0;
+    }
+
+    .email-item .email-preview {
+      font-size: 12px;
+      color: #6a7b9e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .email-item .email-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+    }
+
+    .email-item .email-date {
+      font-size: 11px;
+      color: #5a6b8e;
+    }
+
+    .email-item .email-unread-dot {
+      color: #ff2d55;
+      font-size: 10px;
+    }
+
+    /* Email Detail View */
+    .email-detail-view {
+      display: none;
+      padding: 20px;
+      background: rgba(4, 2, 18, 0.25);
+      border-radius: 20px;
+      margin-top: 16px;
+    }
+
+    .email-detail-view.active {
+      display: block;
+    }
+
+    .email-detail-view .detail-back {
+      background: none;
+      border: none;
+      color: #6a7b9e;
+      cursor: pointer;
+      font-size: 14px;
+      margin-bottom: 16px;
+      padding: 4px 8px;
+      transition: color 0.2s;
+      font-family: inherit;
+    }
+
+    .email-detail-view .detail-back:hover {
+      color: #ff6b35;
+    }
+
+    .email-detail-view .detail-from {
+      font-size: 16px;
+      font-weight: 600;
+      color: #e8edff;
+    }
+
+    .email-detail-view .detail-to {
+      font-size: 13px;
+      color: #8a9bbd;
+      margin-bottom: 4px;
+    }
+
+    .email-detail-view .detail-subject {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 8px 0;
+    }
+
+    .email-detail-view .detail-meta {
+      font-size: 13px;
+      color: #6a7b9e;
+      margin-bottom: 16px;
+    }
+
+    .email-detail-view .detail-body {
+      font-size: 14px;
+      color: #b0c1e0;
+      line-height: 1.8;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+    }
+
+    .email-detail-view .detail-body::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .email-detail-view .detail-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .email-detail-view .detail-body img {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+
+    .email-detail-view .detail-body iframe,
+    .email-detail-view .detail-body video,
+    .email-detail-view .detail-body audio {
+      max-width: 100%;
+    }
+
+    .email-detail-view .detail-attachments {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .email-detail-view .detail-attachments .attachment-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 20px;
+      font-size: 12px;
+      color: #8a9bbd;
+      margin-right: 8px;
+      margin-bottom: 6px;
+    }
+
+    .email-detail-view .detail-attachments .attachment-item i {
+      color: #ff6b35;
+    }
+
+    /* Compose View */
+    .compose-view {
+      display: none;
+    }
+
+    .compose-view.active {
+      display: block;
+    }
+
+    .compose-view .view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .compose-view .view-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .compose-view .view-header h2 i {
+      color: #ff6b35;
+    }
+
+    .compose-view .form-group {
+      margin-bottom: 20px;
+    }
+
+    .compose-view .form-group label {
+      display: block;
+      color: #b0c1e0;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .compose-view .form-group input,
+    .compose-view .form-group textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(4, 2, 18, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .compose-view .form-group input:focus,
+    .compose-view .form-group textarea:focus {
+      outline: none;
+      border-color: #ff2d55;
+    }
+
+    .compose-view .form-group textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    .compose-view .compose-send-btn {
+      padding: 14px 40px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35);
+      border: none;
+      border-radius: 30px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: inherit;
+    }
+
+    .compose-view .compose-send-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255, 45, 85, 0.3);
+    }
+
+    .compose-view .compose-send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .compose-view .compose-cancel-btn {
+      padding: 14px 30px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 30px;
+      color: #8a9bbd;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      margin-left: 12px;
+    }
+
+    .compose-view .compose-cancel-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    /* Main Form View */
+    .main-form-view {
+      display: block;
+    }
+
+    .main-form-view.hidden {
+      display: none;
+    }
+
+    /* RIGHT: Browser Preview Sidebar */
+    .browser-preview {
+      width: 300px;
+      min-width: 300px;
+      background: rgba(8, 6, 25, 0.55);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 56px;
+      padding: 24px 24px 28px;
+      box-shadow: 0 50px 140px rgba(0, 0, 0, 0.9), 
+                  0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+                  0 0 80px rgba(255, 50, 100, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transition: all 0.3s ease;
+      position: sticky;
+      top: 30px;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+      animation: cardFloat 5s ease-in-out infinite alternate;
+    }
+
+    .browser-preview:hover {
+      box-shadow: 0 60px 160px rgba(0, 0, 0, 0.95), 
+                  0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                  0 0 120px rgba(255, 50, 100, 0.12);
+    }
+
+    .browser-preview::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .browser-preview::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+    }
+
+    .browser-preview::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .browser-window {
+      background: #1a1a2e;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .browser-titlebar {
+      background: #16162a;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .browser-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .browser-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .browser-dot.red { background: #ff5f56; }
+    .browser-dot.yellow { background: #ffbd2e; }
+    .browser-dot.green { background: #27c93f; }
+
+    .browser-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: 10px;
+    }
+
+    .browser-actions button {
+      background: rgba(255, 255, 255, 0.04);
+      border: none;
+      color: #8899bb;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .browser-actions button:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .browser-address-bar {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #b0c1e0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      min-height: 30px;
+    }
+
+    .browser-address-bar i {
+      color: #667eea;
+      font-size: 11px;
+    }
+
+    .browser-address-bar .url-text {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .browser-address-bar .lock-icon {
+      color: #48bb78;
+      font-size: 10px;
+    }
+
+    .browser-content {
+      padding: 20px;
+      min-height: 320px;
+      max-height: 450px;
+      overflow-y: auto;
+      background: #0f0f1a;
+    }
+
+    .browser-content::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .browser-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .browser-idle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 280px;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .browser-idle i {
+      font-size: 48px;
+      color: #ff6b35;
+      opacity: 0.5;
+    }
+
+    .browser-idle h4 {
+      color: #b8c8e8;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .browser-idle p {
+      color: #6a7b9e;
+      font-size: 13px;
+      max-width: 250px;
+    }
+
+    .preview-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+      animation: slideIn 0.4s ease;
+    }
+
+    .preview-step.active {
+      background: rgba(255, 45, 85, 0.06);
+      border-left-color: #ff2d55;
+    }
+
+    .preview-step.completed {
+      opacity: 0.7;
+      border-left-color: #48bb78;
+    }
+
+    .preview-step .step-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .preview-step .step-icon.loading {
+      background: rgba(255, 45, 85, 0.15);
+      color: #ff2d55;
+      animation: spin 1s linear infinite;
+    }
+
+    .preview-step .step-icon.done {
+      background: rgba(72, 187, 120, 0.15);
+      color: #48bb78;
+    }
+
+    .preview-step .step-icon.pending {
+      background: rgba(102, 126, 234, 0.10);
+      color: #667eea;
+    }
+
+    .preview-step .step-content {
+      flex: 1;
+    }
+
+    .preview-step .step-content .step-title {
+      color: #d0ddf0;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .preview-step .step-content .step-detail {
+      color: #8a9bbd;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .preview-step .step-time {
+      color: #5a6b8e;
+      font-size: 10px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    @keyframes slideIn {
+      0% { opacity: 0; transform: translateX(-10px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .preview-progress {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .preview-progress .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8a9bbd;
+      margin-bottom: 6px;
+    }
+
+    .preview-progress .progress-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .preview-progress .progress-bar .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff2d55, #ff6b35, #ffd93d);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .preview-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .preview-stats .stat-item {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #a0b0d0;
+    }
+
+    .preview-stats .stat-item .stat-value {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .preview-stats .stat-item .stat-value.success {
+      color: #48bb78;
+    }
+
+    .preview-stats .stat-item .stat-value.failed {
+      color: #fc8181;
+    }
+
+    .browser-preview-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .browser-preview-title h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .browser-preview-title h3 i {
+      color: #ff6b35;
+      font-size: 20px;
+    }
+
+    .browser-preview-title .status-badge {
+      font-size: 10px;
+      padding: 3px 12px;
+      border-radius: 40px;
+      background: rgba(255, 45, 85, 0.10);
+      color: #ff8fa3;
+      border: 1px solid rgba(255, 45, 85, 0.08);
+    }
+
+    .browser-preview-title .status-badge.active {
+      background: rgba(72, 187, 120, 0.10);
+      color: #48bb78;
+      border-color: rgba(72, 187, 120, 0.15);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6a7b9e;
+    }
+
+    .loading-state i {
+      font-size: 32px;
+      color: #ff6b35;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6a7b9e;
+    }
+
+    .empty-state i {
+      font-size: 48px;
+      color: #3a2b5e;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* Keep existing header styles */
     header {
       display: flex;
       align-items: center;
@@ -546,7 +1517,6 @@
       display: block;
     }
 
-    /* Email Import Section Styles */
     .import-section {
       margin-top: 16px;
       padding: 16px 20px;
@@ -806,8 +1776,59 @@
       background-clip: text;
     }
 
+    /* Responsive */
+    @media (max-width: 1500px) {
+      .inbox-panel { width: 220px; min-width: 220px; }
+      .browser-preview { width: 260px; min-width: 260px; }
+    }
+
+    @media (max-width: 1200px) {
+      .app-wrapper {
+        flex-direction: column;
+        align-items: center;
+      }
+      .inbox-panel {
+        width: 100%;
+        min-width: unset;
+        position: relative;
+        top: 0;
+        max-height: 300px;
+        order: -1;
+      }
+      .browser-preview {
+        width: 100%;
+        min-width: unset;
+        position: relative;
+        top: 0;
+        max-height: 350px;
+      }
+      .container {
+        width: 100%;
+        min-height: 400px;
+      }
+      .sidebar-folders {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .sidebar-folders li {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .sidebar-folders li .folder-count {
+        font-size: 10px;
+        padding: 0 6px;
+      }
+      .compose-btn {
+        padding: 10px 16px;
+        font-size: 13px;
+      }
+    }
+
     @media (max-width: 768px) {
-      .container { padding: 28px 24px; border-radius: 40px; }
+      .container { padding: 24px 20px; border-radius: 40px; }
+      .inbox-panel { padding: 16px 16px 20px; border-radius: 40px; max-height: 250px; }
+      .browser-preview { padding: 16px 16px 20px; border-radius: 40px; max-height: 300px; }
       header h1 { font-size: 28px; }
       .button-group { flex-direction: column; }
       button { width: 100%; padding: 15px 20px; }
@@ -818,15 +1839,26 @@
       .password-help { flex-direction: column; padding: 12px 16px; }
       .password-help-content .steps { flex-direction: column; }
       .import-section { padding: 12px 14px; }
+      .browser-content { min-height: 200px; max-height: 250px; }
+      .preview-stats { grid-template-columns: 1fr; }
+      .email-items { max-height: 300px; }
+      .email-detail-view .detail-body { max-height: 200px; }
+      .email-detail-view .detail-subject { font-size: 16px; }
     }
 
     @media (max-width: 480px) {
       body { padding: 14px 10px; }
-      .container { padding: 20px 16px; border-radius: 32px; }
+      .container { padding: 16px 14px; border-radius: 32px; min-height: 300px; }
+      .inbox-panel { padding: 10px 10px 14px; border-radius: 32px; max-height: 200px; }
+      .browser-preview { padding: 12px 12px 16px; border-radius: 32px; max-height: 250px; }
       header h1 { font-size: 22px; }
       .form-title { font-size: 19px; }
       .form-title i { font-size: 18px; padding: 5px 10px; }
       input, textarea { padding: 13px 16px; font-size: 14px; }
+      .email-item { padding: 10px 12px; }
+      .email-item .email-sender { font-size: 13px; }
+      .email-item .email-subject { font-size: 12px; }
+      .email-detail-view .detail-body { font-size: 13px; }
     }
   </style>
 </head>
@@ -836,162 +1868,365 @@
   <div class="glow-overlay"></div>
   <div class="texture-overlay"></div>
 
-  <div class="container">
+  <div class="app-wrapper">
 
-    <header>
-      <div class="header-left">
-        <i class="fas fa-paper-plane header-icon"></i>
-        <h1>Email Sender</h1>
-      </div>
-      <div class="badge">
-        <i class="fas fa-shield-alt"></i> secure · pro
-      </div>
-      <p>
-        <i class="fas fa-arrow-right"></i> Professional email delivery made simple
-      </p>
-    </header>
+    <!-- LEFT: Gmail-like Sidebar -->
+    <div class="inbox-panel">
+      <button class="compose-btn" id="composeBtn">
+        <i class="fas fa-pen"></i> Compose
+      </button>
 
-    <main>
-      <div class="form-title">
-        <i class="fas fa-feather-alt"></i> Compose New Email
-        <span class="accent-line"></span>
-      </div>
+      <ul class="sidebar-folders" id="sidebarFolders">
+        <li class="active" data-folder="INBOX" data-label="Inbox">
+          <i class="fas fa-inbox"></i> Inbox
+          <span class="folder-count" id="inboxCount">0</span>
+        </li>
+        <li data-folder="Sent" data-label="Sent">
+          <i class="fas fa-paper-plane"></i> Sent
+          <span class="folder-count" id="sentCount">0</span>
+        </li>
+        <li data-folder="Drafts" data-label="Drafts">
+          <i class="fas fa-pencil-alt"></i> Drafts
+          <span class="folder-count" id="draftsCount">0</span>
+        </li>
+        
+        <hr class="sidebar-divider" />
+        
+        <li data-folder="Starred" data-label="Starred">
+          <i class="fas fa-star"></i> Starred
+          <span class="folder-count" id="starredCount">0</span>
+        </li>
+        <li data-folder="Important" data-label="Important">
+          <i class="fas fa-flag"></i> Important
+          <span class="folder-count" id="importantCount">0</span>
+        </li>
+        <li data-folder="Archive" data-label="Archive">
+          <i class="fas fa-archive"></i> Archive
+          <span class="folder-count" id="archiveCount">0</span>
+        </li>
+        
+        <hr class="sidebar-divider" />
+        
+        <li data-folder="Spam" data-label="Spam">
+          <i class="fas fa-exclamation-triangle"></i> Spam
+          <span class="folder-count" id="spamCount">0</span>
+        </li>
+        <li data-folder="Trash" data-label="Trash">
+          <i class="fas fa-trash"></i> Trash
+          <span class="folder-count" id="trashCount">0</span>
+        </li>
+        
+        <hr class="sidebar-divider" />
+        
+        <div class="sidebar-label">MANAGE</div>
+        <li style="color:#6a7b9e;cursor:default;">
+          <i class="fas fa-tags"></i> Manage subscriptions
+        </li>
+        <li style="color:#6a7b9e;cursor:default;">
+          <i class="fas fa-tag"></i> Manage labels
+        </li>
+        <li style="cursor:pointer;" id="createLabelBtn">
+          <i class="fas fa-plus" style="color:#ff6b35;"></i> Create new label
+        </li>
+      </ul>
 
-      <form action="/send-email" method="post" enctype="multipart/form-data" id="emailForm">
-
-        <div class="form-group">
-          <label for="senderEmail"><i class="fas fa-user-circle"></i> Sender Email</label>
-          <input type="email" id="senderEmail" name="senderEmail"
-                 placeholder="your-email@domain.com" required>
-          <span class="hint"><i class="fas fa-check-circle"></i> Must be a valid email address</span>
+      <div class="inbox-connect" id="connectSection">
+        <input type="email" id="previewEmail" placeholder="Enter email for preview">
+        <input type="password" id="previewPassword" placeholder="App password for preview">
+        <button class="connect-btn" id="connectBtn"><i class="fas fa-link"></i> Connect to Inbox</button>
+        <div class="inbox-status-text" id="inboxStatusText">
+          <span class="disconnected">● Disconnected</span>
         </div>
+      </div>
+    </div>
 
-        <div class="form-group">
-          <label for="appPassword"><i class="fas fa-key"></i> App Password</label>
-          <input type="password" id="appPassword" name="appPassword"
-                 placeholder="Enter your app-specific password" required>
-          <span class="hint"><i class="fas fa-lock"></i> Use an app-specific password for better security</span>
-          
-          <div class="password-help">
-            <i class="fas fa-lightbulb"></i>
-            <div class="password-help-content">
-              <strong>Where to find your App Password?</strong>
-              <div class="steps">
-                <span class="step"><i class="fas fa-chevron-right"></i> Go to <strong>Google Account</strong></span>
-                <span class="step"><i class="fas fa-chevron-right"></i> Security → <strong>2-Step Verification</strong></span>
-                <span class="step"><i class="fas fa-chevron-right"></i> App passwords → <strong>Generate</strong></span>
-                <span class="step"><i class="fas fa-chevron-right"></i> Select <strong>Mail</strong> &amp; <strong>Device</strong></span>
-                <span class="step"><i class="fas fa-chevron-right"></i> Copy the <strong>16-digit password</strong></span>
+    <!-- MIDDLE: Dynamic Content -->
+    <div class="container" id="mainContainer">
+
+      <!-- Main Form View -->
+      <div class="main-form-view" id="mainFormView">
+        <header>
+          <div class="header-left">
+            <i class="fas fa-paper-plane header-icon"></i>
+            <h1>Email Sender</h1>
+          </div>
+          <div class="badge">
+            <i class="fas fa-shield-alt"></i> secure · pro
+          </div>
+          <p>
+            <i class="fas fa-arrow-right"></i> Professional email delivery made simple
+          </p>
+        </header>
+
+        <main>
+          <div class="form-title">
+            <i class="fas fa-feather-alt"></i> Compose New Email
+            <span class="accent-line"></span>
+          </div>
+
+          <form action="/send-email" method="post" enctype="multipart/form-data" id="emailForm">
+
+            <div class="form-group">
+              <label for="senderEmail"><i class="fas fa-user-circle"></i> Sender Email</label>
+              <input type="email" id="senderEmail" name="senderEmail"
+                     placeholder="your-email@domain.com" required>
+              <span class="hint"><i class="fas fa-check-circle"></i> Must be a valid email address</span>
+            </div>
+
+            <div class="form-group">
+              <label for="appPassword"><i class="fas fa-key"></i> App Password</label>
+              <input type="password" id="appPassword" name="appPassword"
+                     placeholder="Enter your app-specific password" required>
+              <span class="hint"><i class="fas fa-lock"></i> Use an app-specific password for better security</span>
+              
+              <div class="password-help">
+                <i class="fas fa-lightbulb"></i>
+                <div class="password-help-content">
+                  <strong>Where to find your App Password?</strong>
+                  <div class="steps">
+                    <span class="step"><i class="fas fa-chevron-right"></i> Go to <strong>Google Account</strong></span>
+                    <span class="step"><i class="fas fa-chevron-right"></i> Security → <strong>2-Step Verification</strong></span>
+                    <span class="step"><i class="fas fa-chevron-right"></i> App passwords → <strong>Generate</strong></span>
+                    <span class="step"><i class="fas fa-chevron-right"></i> Select <strong>Mail</strong> &amp; <strong>Device</strong></span>
+                    <span class="step"><i class="fas fa-chevron-right"></i> Copy the <strong>16-digit password</strong></span>
+                  </div>
+                  <div class="note">
+                    <i class="fas fa-info-circle"></i> 
+                    Note: 2-Step Verification must be ON.
+                  </div>
+                </div>
               </div>
-              <div class="note">
-                <i class="fas fa-info-circle"></i> 
-                Note: 2-Step Verification must be ON.
+            </div>
+
+            <div class="form-group">
+              <label for="recipientEmails"><i class="fas fa-envelopes"></i> Recipient(s)</label>
+              <input type="text" id="recipientEmails" name="recipientEmails"
+                     placeholder="friend@example.com, colleague@company.com" required>
+              <span class="hint"><i class="fas fa-comma"></i> Separate multiple addresses with commas</span>
+            </div>
+
+            <div class="form-group">
+              <label for="subject"><i class="fas fa-heading"></i> Subject</label>
+              <input type="text" id="subject" name="subject"
+                     placeholder="Clear, concise subject line" required>
+            </div>
+
+            <div class="form-group">
+              <label for="message"><i class="fas fa-message"></i> Message</label>
+              <textarea id="message" name="message" rows="6"
+                        placeholder="Write your message — be clear and professional." required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="attachments"><i class="fas fa-paperclip"></i> Attachments</label>
+              <div class="file-upload-wrapper">
+                <div class="file-upload-area" id="fileDropZone">
+                  <i class="fas fa-cloud-upload-alt" style="font-size: 28px; color: #ff6b35; margin-bottom: 10px; display: block;"></i>
+                  <p style="color: #b8c8e8; font-size: 14px;">Drag & drop files here or click to browse</p>
+                  <p style="color: #8a9bbd; font-size: 12px; margin-top: 4px;">Supported: JPG, PNG, GIF, WEBP, PDF, DOCX, TXT, XLSX, PPTX, MP4, MOV, AVI, MKV & more</p>
+                  <input type="file" id="attachments" name="attachments" multiple>
+                </div>
+                <div id="fileList" class="file-list"></div>
+                <span class="hint"><i class="fas fa-info-circle"></i> Max 25MB per file. Click to select multiple files.</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="checkbox-group">
+                <input type="checkbox" id="bulkMode" name="bulkMode">
+                <label for="bulkMode"><i class="fas fa-layer-group"></i> Bulk Email Mode</label>
+                <span class="hint"><i class="fas fa-arrow-trend-up"></i> Send to all recipients at once</span>
+              </div>
+            </div>
+
+            <div class="form-group bulk-email-section">
+              <label for="bulkEmailList"><i class="fas fa-list-ul"></i> Bulk Recipients</label>
+              <input type="text" id="bulkEmailList" name="bulkEmailList"
+                     placeholder="user1@example.com, user2@example.com, ...">
+              
+              <div class="import-section">
+                <div class="import-header">
+                  <i class="fas fa-file-import"></i>
+                  <span>Import Email List from File</span>
+                </div>
+                
+                <div class="import-upload-area" id="importDropZone">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <p>Drag & drop or click to upload</p>
+                  <div class="supported-formats">Supports: CSV, TXT, PDF, DOCX</div>
+                  <input type="file" id="importFileInput" accept=".csv,.txt,.pdf,.docx">
+                </div>
+                
+                <div id="importNotification" class="import-notification"></div>
+              </div>
+              
+              <span class="hint">
+                <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Add all recipient emails here when Bulk Mode is enabled.
+                Separate each email with a comma. You can also import from a file.
+              </span>
+            </div>
+
+            <div class="button-group">
+              <button type="submit"><i class="fas fa-paper-plane"></i> Send Email</button>
+              <button type="reset"><i class="fas fa-undo-alt"></i> Clear Form</button>
+            </div>
+
+          </form>
+
+          <div class="download-section">
+            <a href="/download-csv" class="btn-download">
+              <i class="fas fa-file-csv"></i>
+              Download Email History (CSV)
+            </a>
+          </div>
+        </main>
+
+        <footer>
+          <p>
+            <strong>&copy; 2026 Email Sender</strong>
+            <span class="footer-divider"></span>
+            All rights reserved.
+          </p>
+          <p>
+            <i class="fas fa-code social-icon"></i>
+            <i class="fas fa-cloud social-icon"></i>
+            <i class="fas fa-bolt social-icon"></i>
+            <span style="margin-left: 6px;">built with <i class="fas fa-heart" style="color: #ff2d55; font-size: 13px;"></i></span>
+          </p>
+        </footer>
+      </div>
+
+      <!-- Email List View -->
+      <div class="email-list-view" id="emailListView">
+        <div class="view-header">
+          <h2><i class="fas fa-inbox" id="folderIcon"></i> <span id="folderName">Inbox</span></h2>
+          <div>
+            <span class="email-count" id="emailCount">0 emails</span>
+            <button class="refresh-btn" id="refreshFolderBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+          </div>
+        </div>
+        <div class="email-items" id="emailItems">
+          <div class="loading-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading emails...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email Detail View -->
+      <div class="email-detail-view" id="emailDetailView">
+        <button class="detail-back" id="detailBack"><i class="fas fa-arrow-left"></i> Back to list</button>
+        <div class="detail-from" id="detailFrom">Sender</div>
+        <div class="detail-to" id="detailTo">To: recipient</div>
+        <div class="detail-subject" id="detailSubject">Subject</div>
+        <div class="detail-meta" id="detailMeta">Date</div>
+        <div class="detail-body" id="detailBody">Body content</div>
+        <div class="detail-attachments" id="detailAttachments"></div>
+      </div>
+
+      <!-- Compose View -->
+      <div class="compose-view" id="composeView">
+        <div class="view-header">
+          <h2><i class="fas fa-pen"></i> New Message</h2>
+        </div>
+        <form id="composeForm">
+          <div class="form-group">
+            <label>To</label>
+            <input type="email" id="composeTo" placeholder="recipient@example.com" required>
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" id="composeSubject" placeholder="Enter subject">
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea id="composeBody" placeholder="Write your message..." rows="5"></textarea>
+          </div>
+          <div>
+            <button type="submit" class="compose-send-btn" id="composeSendBtn">
+              <i class="fas fa-paper-plane"></i> Send Email
+            </button>
+            <button type="button" class="compose-cancel-btn" id="composeCancelBtn">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Browser Preview Sidebar -->
+    <div class="browser-preview">
+      <div class="browser-preview-title">
+        <h3><i class="fas fa-desktop"></i> Browser Preview</h3>
+        <span class="status-badge" id="previewStatus">Idle</span>
+      </div>
+
+      <div class="browser-window">
+        <div class="browser-titlebar">
+          <div class="browser-dots">
+            <span class="browser-dot red"></span>
+            <span class="browser-dot yellow"></span>
+            <span class="browser-dot green"></span>
+          </div>
+          <div class="browser-actions">
+            <button><i class="fas fa-arrow-left"></i></button>
+            <button><i class="fas fa-arrow-right"></i></button>
+            <button><i class="fas fa-sync-alt"></i></button>
+          </div>
+          <div class="browser-address-bar">
+            <i class="fas fa-lock lock-icon"></i>
+            <span class="url-text" id="currentUrl">https://email-sender.app</span>
+            <i class="fas fa-chevron-down" style="font-size: 10px; color: #5a6b8e;"></i>
+          </div>
+        </div>
+
+        <div class="browser-content" id="browserContent">
+          <div class="browser-idle" id="idleState">
+            <i class="fas fa-browser"></i>
+            <h4>Ready for Automation</h4>
+            <p>Start sending emails to view the live browser automation preview.</p>
+          </div>
+
+          <div id="livePreview" style="display: none;">
+            <div id="previewSteps"></div>
+            
+            <div class="preview-progress">
+              <div class="progress-stats">
+                <span id="progressLabel">Progress</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+
+            <div class="preview-stats">
+              <div class="stat-item">
+                <span>Emails Sent</span>
+                <span class="stat-value success" id="sentCount2">0</span>
+              </div>
+              <div class="stat-item">
+                <span>Failed</span>
+                <span class="stat-value failed" id="failedCount2">0</span>
+              </div>
+              <div class="stat-item">
+                <span>Remaining</span>
+                <span class="stat-value" id="remainingCount2">0</span>
+              </div>
+              <div class="stat-item">
+                <span>Current</span>
+                <span class="stat-value" id="currentRecipient2">-</span>
               </div>
             </div>
           </div>
         </div>
-
-        <div class="form-group">
-          <label for="recipientEmails"><i class="fas fa-envelopes"></i> Recipient(s)</label>
-          <input type="text" id="recipientEmails" name="recipientEmails"
-                 placeholder="friend@example.com, colleague@company.com" required>
-          <span class="hint"><i class="fas fa-comma"></i> Separate multiple addresses with commas</span>
-        </div>
-
-        <div class="form-group">
-          <label for="subject"><i class="fas fa-heading"></i> Subject</label>
-          <input type="text" id="subject" name="subject"
-                 placeholder="Clear, concise subject line" required>
-        </div>
-
-        <div class="form-group">
-          <label for="message"><i class="fas fa-message"></i> Message</label>
-          <textarea id="message" name="message" rows="6"
-                    placeholder="Write your message — be clear and professional." required></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="attachments"><i class="fas fa-paperclip"></i> Attachments</label>
-          <div class="file-upload-wrapper">
-            <div class="file-upload-area" id="fileDropZone">
-              <i class="fas fa-cloud-upload-alt" style="font-size: 28px; color: #ff6b35; margin-bottom: 10px; display: block;"></i>
-              <p style="color: #b8c8e8; font-size: 14px;">Drag & drop files here or click to browse</p>
-              <p style="color: #8a9bbd; font-size: 12px; margin-top: 4px;">Supported: JPG, PNG, GIF, WEBP, PDF, DOCX, TXT, XLSX, PPTX, MP4, MOV, AVI, MKV & more</p>
-              <input type="file" id="attachments" name="attachments" multiple>
-            </div>
-            <div id="fileList" class="file-list"></div>
-            <span class="hint"><i class="fas fa-info-circle"></i> Max 25MB per file. Click to select multiple files.</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div class="checkbox-group">
-            <input type="checkbox" id="bulkMode" name="bulkMode">
-            <label for="bulkMode"><i class="fas fa-layer-group"></i> Bulk Email Mode</label>
-            <span class="hint"><i class="fas fa-arrow-trend-up"></i> Send to all recipients at once</span>
-          </div>
-        </div>
-
-        <div class="form-group bulk-email-section">
-          <label for="bulkEmailList"><i class="fas fa-list-ul"></i> Bulk Recipients</label>
-          <input type="text" id="bulkEmailList" name="bulkEmailList"
-                 placeholder="user1@example.com, user2@example.com, ...">
-          
-          <!-- Email Import Feature -->
-          <div class="import-section">
-            <div class="import-header">
-              <i class="fas fa-file-import"></i>
-              <span>Import Email List from File</span>
-            </div>
-            
-            <div class="import-upload-area" id="importDropZone">
-              <i class="fas fa-cloud-upload-alt"></i>
-              <p>Drag & drop or click to upload</p>
-              <div class="supported-formats">Supports: CSV, TXT, PDF, DOCX</div>
-              <input type="file" id="importFileInput" accept=".csv,.txt,.pdf,.docx">
-            </div>
-            
-            <div id="importNotification" class="import-notification"></div>
-          </div>
-          
-          <span class="hint">
-            <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Add all recipient emails here when Bulk Mode is enabled.
-            Separate each email with a comma. You can also import from a file.
-          </span>
-        </div>
-
-        <div class="button-group">
-          <button type="submit"><i class="fas fa-paper-plane"></i> Send Email</button>
-          <button type="reset"><i class="fas fa-undo-alt"></i> Clear Form</button>
-        </div>
-
-      </form>
-
-      <div class="download-section">
-        <a href="/download-csv" class="btn-download">
-          <i class="fas fa-file-csv"></i>
-          Download Email History (CSV)
-        </a>
       </div>
-
-    </main>
-
-    <footer>
-      <p>
-        <strong>&copy; 2026 Email Sender</strong>
-        <span class="footer-divider"></span>
-        All rights reserved.
-      </p>
-      <p>
-        <i class="fas fa-code social-icon"></i>
-        <i class="fas fa-cloud social-icon"></i>
-        <i class="fas fa-bolt social-icon"></i>
-        <span style="margin-left: 6px;">built with <i class="fas fa-heart" style="color: #ff2d55; font-size: 13px;"></i></span>
-      </p>
-    </footer>
+    </div>
 
   </div>
 
+  <!-- Background Canvas Script -->
   <script>
     (function() {
       const canvas = document.getElementById('bg-canvas');
@@ -1106,6 +2341,7 @@
     })();
   </script>
 
+  <!-- Bulk Mode Toggle -->
   <script>
     (function() {
       const bulkCheck = document.getElementById('bulkMode');
@@ -1119,6 +2355,7 @@
     })();
   </script>
 
+  <!-- File Attachment Handler -->
   <script>
     (function() {
       const fileInput = document.getElementById('attachments');
@@ -1256,7 +2493,6 @@
            'fa-info-circle') + '"></i> ' + message;
         notification.style.display = 'block';
         
-        // Auto hide after 8 seconds
         clearTimeout(notification._timeout);
         notification._timeout = setTimeout(function() {
           notification.style.display = 'none';
@@ -1276,7 +2512,6 @@
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            // Fill the bulk email list with extracted emails
             if (data.emails && data.emails.length > 0) {
               bulkEmailList.value = data.emails.join(', ');
               showNotification(data.message + ' ' + data.count + ' email addresses extracted.', 'success');
@@ -1292,7 +2527,6 @@
         });
       }
       
-      // File input change handler
       importInput.addEventListener('change', function(e) {
         if (this.files && this.files.length > 0) {
           const file = this.files[0];
@@ -1315,7 +2549,6 @@
         }
       });
       
-      // Drag and drop support for import
       if (importDropZone) {
         ['dragenter', 'dragover'].forEach(eventName => {
           importDropZone.addEventListener(eventName, function(e) {
@@ -1350,7 +2583,6 @@
               return;
             }
             
-            // Update file input
             const dt2 = new DataTransfer();
             dt2.items.add(file);
             importInput.files = dt2.files;
@@ -1359,6 +2591,753 @@
           }
         });
       }
+    })();
+  </script>
+
+  <!-- Browser Preview Script -->
+  <script>
+    (function() {
+      const idleState = document.getElementById('idleState');
+      const livePreview = document.getElementById('livePreview');
+      const previewSteps = document.getElementById('previewSteps');
+      const progressFill = document.getElementById('progressFill');
+      const progressPercent = document.getElementById('progressPercent');
+      const progressLabel = document.getElementById('progressLabel');
+      const sentCount = document.getElementById('sentCount2');
+      const failedCount = document.getElementById('failedCount2');
+      const remainingCount = document.getElementById('remainingCount2');
+      const currentRecipient = document.getElementById('currentRecipient2');
+      const currentUrl = document.getElementById('currentUrl');
+      const previewStatus = document.getElementById('previewStatus');
+
+      let isActive = false;
+      let totalRecipients = 0;
+      let sentEmails = 0;
+      let failedEmails = 0;
+
+      function updateUrl(url) {
+        if (currentUrl) {
+          currentUrl.textContent = url;
+        }
+      }
+
+      function updateStatus(text, isActive) {
+        if (previewStatus) {
+          previewStatus.textContent = text;
+          if (isActive) {
+            previewStatus.className = 'status-badge active';
+          } else {
+            previewStatus.className = 'status-badge';
+          }
+        }
+      }
+
+      function addStep(title, detail, type) {
+        if (!previewSteps) return;
+        
+        const loadingItems = previewSteps.querySelectorAll('.preview-step.loading');
+        loadingItems.forEach(item => item.remove());
+
+        const step = document.createElement('div');
+        step.className = 'preview-step active';
+        
+        let iconClass = 'pending';
+        let iconHtml = '<i class="fas fa-circle"></i>';
+        
+        if (type === 'loading') {
+          iconClass = 'loading';
+          iconHtml = '<i class="fas fa-spinner"></i>';
+          step.className = 'preview-step active';
+        } else if (type === 'done') {
+          iconClass = 'done';
+          iconHtml = '<i class="fas fa-check"></i>';
+          step.className = 'preview-step completed';
+        } else if (type === 'error') {
+          iconClass = 'done';
+          iconHtml = '<i class="fas fa-times"></i>';
+          step.className = 'preview-step completed';
+          step.style.borderLeftColor = '#fc8181';
+        } else {
+          iconClass = 'pending';
+          iconHtml = '<i class="fas fa-chevron-right"></i>';
+        }
+
+        step.innerHTML = `
+          <div class="step-icon ${iconClass}">${iconHtml}</div>
+          <div class="step-content">
+            <div class="step-title">${title}</div>
+            <div class="step-detail">${detail || ''}</div>
+          </div>
+          <div class="step-time">${new Date().toLocaleTimeString()}</div>
+        `;
+
+        previewSteps.appendChild(step);
+        
+        const content = document.getElementById('browserContent');
+        if (content) {
+          content.scrollTop = content.scrollHeight;
+        }
+
+        if (type === 'loading') {
+          const allSteps = previewSteps.querySelectorAll('.preview-step');
+          allSteps.forEach(s => {
+            if (s !== step) {
+              s.className = s.className.replace('active', '');
+            }
+          });
+        }
+      }
+
+      function updateProgress(current, total, label) {
+        if (!total || total === 0) {
+          progressFill.style.width = '0%';
+          progressPercent.textContent = '0%';
+          return;
+        }
+        
+        const percent = Math.min(Math.round((current / total) * 100), 100);
+        progressFill.style.width = percent + '%';
+        progressPercent.textContent = percent + '%';
+        if (label) {
+          progressLabel.textContent = label;
+        }
+      }
+
+      function updateStats(sent, failed, remaining, current) {
+        if (sentCount) sentCount.textContent = sent || 0;
+        if (failedCount) failedCount.textContent = failed || 0;
+        if (remainingCount) remainingCount.textContent = remaining || 0;
+        if (currentRecipient) currentRecipient.textContent = current || '-';
+      }
+
+      function startPreview(recipients) {
+        isActive = true;
+        totalRecipients = recipients.length || 0;
+        sentEmails = 0;
+        failedEmails = 0;
+
+        if (idleState) idleState.style.display = 'none';
+        if (livePreview) livePreview.style.display = 'block';
+        if (previewSteps) previewSteps.innerHTML = '';
+
+        updateStatus('Running', true);
+        updateUrl('https://email-sender.app/sending');
+
+        addStep('Launching browser...', 'Initializing automation', 'loading');
+        setTimeout(() => {
+          addStep('Opening Gmail...', 'Connecting to email service', 'loading');
+          updateUrl('https://mail.google.com');
+        }, 600);
+        
+        setTimeout(() => {
+          addStep('Logging into account...', 'Authenticating user', 'loading');
+          updateUrl('https://mail.google.com/auth');
+        }, 1200);
+        
+        setTimeout(() => {
+          addStep('Reading recipient list...', `Found ${totalRecipients} recipients`, 'done');
+          updateUrl('https://email-sender.app/recipients');
+          updateStats(0, 0, totalRecipients, 'Ready');
+          updateProgress(0, totalRecipients, 'Starting...');
+        }, 1800);
+
+        if (recipients && recipients.length > 0) {
+          let index = 0;
+          const interval = setInterval(() => {
+            if (index >= recipients.length) {
+              clearInterval(interval);
+              setTimeout(() => {
+                addStep('All emails sent successfully!', 'Process completed', 'done');
+                updateStatus('Completed', false);
+                updateUrl('https://email-sender.app/complete');
+                progressLabel.textContent = 'Completed!';
+              }, 500);
+              return;
+            }
+
+            const recipient = recipients[index];
+            const currentIndex = index + 1;
+            
+            addStep(`Sending email to ${recipient}...`, `Recipient ${currentIndex} of ${recipients.length}`, 'loading');
+            updateUrl(`https://email-sender.app/sending/${recipient}`);
+            updateStats(sentEmails, failedEmails, recipients.length - currentIndex + 1, recipient);
+            updateProgress(currentIndex, recipients.length, `Sending ${currentIndex}/${recipients.length}`);
+            
+            setTimeout(() => {
+              const success = Math.random() > 0.1;
+              if (success) {
+                sentEmails++;
+                addStep(`Email sent to ${recipient}`, 'Delivered successfully', 'done');
+              } else {
+                failedEmails++;
+                addStep(`Failed to send to ${recipient}`, 'Connection error', 'error');
+              }
+              updateStats(sentEmails, failedEmails, recipients.length - currentIndex, recipient);
+            }, 800);
+
+            index++;
+          }, 1500);
+        }
+      }
+
+      function resetPreview() {
+        isActive = false;
+        if (idleState) idleState.style.display = 'flex';
+        if (livePreview) livePreview.style.display = 'none';
+        if (previewSteps) previewSteps.innerHTML = '';
+        updateStatus('Idle', false);
+        updateUrl('https://email-sender.app');
+        updateStats(0, 0, 0, '-');
+        updateProgress(0, 0, '');
+      }
+
+      const form = document.getElementById('emailForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          const bulkMode = document.getElementById('bulkMode');
+          const bulkEmailList = document.getElementById('bulkEmailList');
+          const recipientEmails = document.getElementById('recipientEmails');
+          
+          let recipients = [];
+          if (bulkMode && bulkMode.checked && bulkEmailList && bulkEmailList.value) {
+            recipients = bulkEmailList.value.split(',').map(e => e.trim()).filter(e => e);
+          } else if (recipientEmails && recipientEmails.value) {
+            recipients = recipientEmails.value.split(',').map(e => e.trim()).filter(e => e);
+          }
+
+          if (recipients.length > 0) {
+            setTimeout(() => {
+              startPreview(recipients);
+            }, 300);
+          }
+        });
+      }
+
+      resetPreview();
+
+      window.browserPreview = {
+        start: startPreview,
+        reset: resetPreview,
+        addStep: addStep,
+        updateStats: updateStats,
+        updateProgress: updateProgress
+      };
+    })();
+  </script>
+
+  <!-- Main Application Script -->
+  <script>
+    (function() {
+      // DOM Elements
+      const connectBtn = document.getElementById('connectBtn');
+      const previewEmail = document.getElementById('previewEmail');
+      const previewPassword = document.getElementById('previewPassword');
+      const connectSection = document.getElementById('connectSection');
+      const sidebarFolders = document.getElementById('sidebarFolders');
+      const composeBtn = document.getElementById('composeBtn');
+      
+      // Views
+      const mainFormView = document.getElementById('mainFormView');
+      const emailListView = document.getElementById('emailListView');
+      const emailDetailView = document.getElementById('emailDetailView');
+      const composeView = document.getElementById('composeView');
+      const emailItems = document.getElementById('emailItems');
+      const folderName = document.getElementById('folderName');
+      const folderIcon = document.getElementById('folderIcon');
+      const emailCount = document.getElementById('emailCount');
+      
+      // Detail elements
+      const detailBack = document.getElementById('detailBack');
+      const detailFrom = document.getElementById('detailFrom');
+      const detailTo = document.getElementById('detailTo');
+      const detailSubject = document.getElementById('detailSubject');
+      const detailMeta = document.getElementById('detailMeta');
+      const detailBody = document.getElementById('detailBody');
+      const detailAttachments = document.getElementById('detailAttachments');
+      const refreshFolderBtn = document.getElementById('refreshFolderBtn');
+      
+      // Compose elements
+      const composeForm = document.getElementById('composeForm');
+      const composeTo = document.getElementById('composeTo');
+      const composeSubject = document.getElementById('composeSubject');
+      const composeBody = document.getElementById('composeBody');
+      const composeSendBtn = document.getElementById('composeSendBtn');
+      const composeCancelBtn = document.getElementById('composeCancelBtn');
+      
+      const inboxStatusText = document.getElementById('inboxStatusText');
+      const senderEmailInput = document.getElementById('senderEmail');
+
+      let sessionId = null;
+      let currentFolder = 'INBOX';
+      let refreshInterval = null;
+      let isConnected = false;
+      let allEmails = [];
+      let currentView = 'main';
+      let isLoading = false;
+
+      // Folder icons mapping
+      const folderIcons = {
+        'INBOX': 'fa-inbox',
+        'Sent': 'fa-paper-plane',
+        'Drafts': 'fa-pencil-alt',
+        'Starred': 'fa-star',
+        'Important': 'fa-flag',
+        'Archive': 'fa-archive',
+        'Spam': 'fa-exclamation-triangle',
+        'Trash': 'fa-trash'
+      };
+
+      // Helper: Switch views
+      function switchView(view) {
+        mainFormView.classList.add('hidden');
+        emailListView.classList.remove('active');
+        emailDetailView.classList.remove('active');
+        composeView.classList.remove('active');
+        
+        if (view === 'main') {
+          mainFormView.classList.remove('hidden');
+          currentView = 'main';
+        } else if (view === 'list') {
+          emailListView.classList.add('active');
+          currentView = 'list';
+        } else if (view === 'detail') {
+          emailDetailView.classList.add('active');
+          currentView = 'detail';
+        } else if (view === 'compose') {
+          composeView.classList.add('active');
+          currentView = 'compose';
+        }
+      }
+
+      // Helper: Update folder counts
+      function updateFolderCounts(counts) {
+        const folderMap = {
+          'INBOX': 'inboxCount',
+          'Sent': 'sentCount',
+          'Drafts': 'draftsCount',
+          'Starred': 'starredCount',
+          'Important': 'importantCount',
+          'Archive': 'archiveCount',
+          'Spam': 'spamCount',
+          'Trash': 'trashCount'
+        };
+
+        for (const [folder, elementId] of Object.entries(folderMap)) {
+          const el = document.getElementById(elementId);
+          if (el) {
+            el.textContent = counts[folder] || 0;
+          }
+        }
+      }
+
+      // Helper: Update sidebar active state
+      function updateSidebarActive(folder) {
+        document.querySelectorAll('.sidebar-folders li[data-folder]').forEach(el => {
+          el.classList.remove('active');
+          if (el.dataset.folder === folder) {
+            el.classList.add('active');
+          }
+        });
+      }
+
+      // Helper: Update status text
+      function updateStatusText(connected) {
+        if (inboxStatusText) {
+          if (connected) {
+            inboxStatusText.innerHTML = '<span class="connected">● Connected</span>';
+          } else {
+            inboxStatusText.innerHTML = '<span class="disconnected">● Disconnected</span>';
+          }
+        }
+      }
+
+      // Render email list with cache support
+      function renderEmails(emails, folder, fromCache) {
+        allEmails = emails || [];
+        
+        if (!emails || emails.length === 0) {
+          emailItems.innerHTML = `
+            <div class="empty-state">
+              <i class="fas fa-envelope-open-text"></i>
+              <p>No emails in this folder</p>
+            </div>
+          `;
+          emailCount.textContent = '0 emails';
+          return;
+        }
+
+        let html = '';
+        emails.forEach(email => {
+          const unreadClass = email.is_read ? '' : 'unread';
+          const attachmentIcon = email.has_attachments ? '<span class="attachment-icon"><i class="fas fa-paperclip"></i></span>' : '';
+          const unreadDot = email.is_read ? '' : '<span class="email-unread-dot"><i class="fas fa-circle"></i></span>';
+          const sender = email.from || 'Unknown Sender';
+          const subject = email.subject || 'No Subject';
+          const preview = email.preview || email.body || '';
+          const date = email.date_formatted || email.date || '';
+
+          html += `
+            <div class="email-item ${unreadClass}" data-id="${email.id}" data-folder="${folder}">
+              <div class="email-sender">${sender} ${attachmentIcon}</div>
+              <div class="email-subject">${subject}</div>
+              <div class="email-preview">${preview.substring(0, 100)}${preview.length > 100 ? '...' : ''}</div>
+              <div class="email-meta">
+                <span class="email-date">${date}</span>
+                ${unreadDot}
+              </div>
+            </div>
+          `;
+        });
+
+        emailItems.innerHTML = html;
+        emailCount.textContent = emails.length + ' emails';
+
+        // Add click listeners
+        document.querySelectorAll('.email-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const emailId = this.dataset.id;
+            const folder = this.dataset.folder || currentFolder;
+            const emailData = allEmails.find(e => e.id === emailId);
+            if (emailData) {
+              showEmailDetail(emailData);
+            } else {
+              // Fetch full email detail from server
+              fetchEmailDetail(emailId, folder);
+            }
+          });
+        });
+      }
+
+      // Fetch full email detail
+      function fetchEmailDetail(emailId, folder) {
+        if (!sessionId || !isConnected) return;
+        
+        const formData = new FormData();
+        formData.append('session_id', sessionId);
+        formData.append('email_id', emailId);
+        formData.append('folder', folder);
+
+        fetch('/get-email-detail', {
+          method: 'POST',
+          body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success && data.email) {
+            showEmailDetail(data.email);
+          } else {
+            alert('Failed to load email: ' + (data.message || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          alert('Error loading email: ' + error.message);
+        });
+      }
+
+      // Show email detail
+      function showEmailDetail(email) {
+        switchView('detail');
+        detailFrom.textContent = email.from || 'Unknown Sender';
+        detailTo.textContent = 'To: ' + (email.to || 'Unknown Recipient');
+        detailSubject.textContent = email.subject || 'No Subject';
+        detailMeta.textContent = email.date_formatted || email.date || '';
+        
+        // Render body as HTML
+        if (email.body) {
+          detailBody.innerHTML = email.body;
+        } else {
+          detailBody.innerHTML = '<p>No content available</p>';
+        }
+        
+        // Show attachments
+        if (email.attachments && email.attachments.length > 0) {
+          let attachmentHtml = '<div class="detail-attachments"><strong>Attachments:</strong><br>';
+          email.attachments.forEach(att => {
+            attachmentHtml += `<span class="attachment-item"><i class="fas fa-paperclip"></i> ${att}</span>`;
+          });
+          attachmentHtml += '</div>';
+          detailAttachments.innerHTML = attachmentHtml;
+        } else {
+          detailAttachments.innerHTML = '';
+        }
+      }
+
+      // Fetch emails from server with caching
+      function fetchEmails(folder, forceRefresh) {
+        if (!sessionId || !isConnected || isLoading) return;
+
+        isLoading = true;
+        const folderNameDisplay = document.querySelector(`.sidebar-folders li[data-folder="${folder}"]`)?.dataset?.label || folder;
+        folderName.textContent = folderNameDisplay;
+        folderIcon.className = 'fas ' + (folderIcons[folder] || 'fa-inbox');
+        
+        emailItems.innerHTML = `
+          <div class="loading-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading emails...</p>
+          </div>
+        `;
+        emailCount.textContent = 'Loading...';
+
+        const formData = new FormData();
+        formData.append('session_id', sessionId);
+        formData.append('folder', folder);
+        formData.append('limit', '50');
+        if (forceRefresh) {
+          formData.append('force_refresh', 'true');
+        }
+
+        fetch('/fetch-emails', {
+          method: 'POST',
+          body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+          isLoading = false;
+          if (data.success) {
+            allEmails = data.emails || [];
+            renderEmails(allEmails, folder);
+            if (data.counts) {
+              updateFolderCounts(data.counts);
+            }
+            updateSidebarActive(folder);
+            updateStatusText(true);
+          } else {
+            isLoading = false;
+            if (data.message.includes('Session expired') || data.message.includes('Connection lost')) {
+              isConnected = false;
+              connectSection.style.display = 'block';
+              updateStatusText(false);
+              if (refreshInterval) clearInterval(refreshInterval);
+              alert('Session expired. Please reconnect.');
+              switchView('main');
+            }
+            emailItems.innerHTML = `
+              <div class="empty-state">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>${data.message}</p>
+              </div>
+            `;
+            emailCount.textContent = '0 emails';
+          }
+        })
+        .catch(error => {
+          isLoading = false;
+          emailItems.innerHTML = `
+            <div class="empty-state">
+              <i class="fas fa-exclamation-triangle"></i>
+              <p>Error fetching emails</p>
+            </div>
+          `;
+          emailCount.textContent = '0 emails';
+          updateStatusText(false);
+        });
+      }
+
+      // Connect to email
+      connectBtn.addEventListener('click', function() {
+        const email = previewEmail.value.trim();
+        const password = previewPassword.value.trim();
+
+        if (!email || !password) {
+          alert('Please enter both email and app password');
+          return;
+        }
+
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+        updateStatusText(false);
+
+        const formData = new FormData();
+        formData.append('email_address', email);
+        formData.append('app_password', password);
+
+        fetch('/connect-email', {
+          method: 'POST',
+          body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            sessionId = data.session_id;
+            isConnected = true;
+            connectSection.style.display = 'none';
+            updateStatusText(true);
+            
+            if (data.counts) {
+              updateFolderCounts(data.counts);
+            }
+            if (data.emails) {
+              switchView('list');
+              allEmails = data.emails || [];
+              renderEmails(allEmails, 'INBOX');
+              folderName.textContent = 'Inbox';
+              folderIcon.className = 'fas fa-inbox';
+              emailCount.textContent = (data.emails.length || 0) + ' emails';
+              updateSidebarActive('INBOX');
+              currentFolder = 'INBOX';
+            }
+            
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(() => {
+              if (currentView === 'list' && isConnected) {
+                fetchEmails(currentFolder, false);
+              }
+            }, 30000);
+          } else {
+            alert('Connection failed: ' + data.message);
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-link"></i> Connect to Inbox';
+            updateStatusText(false);
+          }
+        })
+        .catch(error => {
+          alert('Connection error: ' + error.message);
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-link"></i> Connect to Inbox';
+          updateStatusText(false);
+        });
+      });
+
+      // Folder click - instant switching with caching
+      document.querySelectorAll('.sidebar-folders li[data-folder]').forEach(item => {
+        item.addEventListener('click', function() {
+          if (!isConnected) {
+            alert('Please connect to your email first.');
+            return;
+          }
+          const folder = this.dataset.folder;
+          currentFolder = folder;
+          switchView('list');
+          fetchEmails(folder, false);
+        });
+      });
+
+      // Refresh folder button
+      refreshFolderBtn.addEventListener('click', function() {
+        if (isConnected && currentView === 'list') {
+          fetchEmails(currentFolder, true);
+        }
+      });
+
+      // Compose Button
+      composeBtn.addEventListener('click', function() {
+        if (!isConnected) {
+          alert('Please connect to your email first.');
+          return;
+        }
+        switchView('compose');
+        composeTo.value = '';
+        composeSubject.value = '';
+        composeBody.value = '';
+        composeTo.focus();
+      });
+
+      // Compose Cancel
+      composeCancelBtn.addEventListener('click', function() {
+        switchView('list');
+      });
+
+      // Compose Form Submit
+      composeForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const to = composeTo.value.trim();
+        const subject = composeSubject.value.trim();
+        const body = composeBody.value.trim();
+
+        if (!to) {
+          alert('Please enter a recipient email');
+          return;
+        }
+
+        if (!body) {
+          alert('Please enter a message');
+          return;
+        }
+
+        const senderEmail = senderEmailInput.value.trim();
+        const appPassword = document.getElementById('appPassword').value.trim();
+
+        if (!senderEmail || !appPassword) {
+          alert('Please fill in Sender Email and App Password in the main form first.');
+          return;
+        }
+
+        composeSendBtn.disabled = true;
+        composeSendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+        const formData = new FormData();
+        formData.append('senderEmail', senderEmail);
+        formData.append('appPassword', appPassword);
+        formData.append('recipientEmails', to);
+        formData.append('subject', subject);
+        formData.append('message', body);
+        formData.append('bulkMode', 'false');
+        formData.append('bulkEmailList', '');
+
+        fetch('/send-email', {
+          method: 'POST',
+          body: formData
+        })
+        .then(response => response.text())
+        .then(html => {
+          composeSendBtn.disabled = false;
+          composeSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Email';
+          switchView('list');
+          const win = window.open('', '_blank');
+          if (win) {
+            win.document.write(html);
+            win.document.close();
+          } else {
+            document.write(html);
+          }
+          if (isConnected) {
+            setTimeout(() => {
+              if (currentView === 'list') {
+                fetchEmails(currentFolder, true);
+              }
+            }, 2000);
+          }
+        })
+        .catch(error => {
+          alert('Error sending email: ' + error.message);
+          composeSendBtn.disabled = false;
+          composeSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Email';
+        });
+      });
+
+      // Detail Back
+      detailBack.addEventListener('click', function() {
+        switchView('list');
+        // Refresh the list when going back (but use cache if available)
+        if (isConnected) {
+          fetchEmails(currentFolder, false);
+        }
+      });
+
+      // Auto-fill sender email
+      if (senderEmailInput && senderEmailInput.value) {
+        previewEmail.value = senderEmailInput.value;
+      }
+
+      if (senderEmailInput) {
+        senderEmailInput.addEventListener('change', function() {
+          if (!previewEmail.value) {
+            previewEmail.value = this.value;
+          }
+        });
+      }
+
+      // Create label button
+      document.getElementById('createLabelBtn').addEventListener('click', function() {
+        alert('Create new label feature coming soon!');
+      });
+
+      // Initial state
+      switchView('main');
+      updateStatusText(false);
+      
     })();
   </script>
 

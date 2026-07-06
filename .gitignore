@@ -1,5 +1,0 @@
-echo "__pycache__/" > .gitignore
-echo "venv/" >> .gitignore
-echo "*.pyc" >> .gitignore
-echo ".env" >> .gitignore
-echo "email_history.csv" >> .gitignore

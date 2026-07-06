@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request, Form, File, UploadFile
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import smtplib
 from email.mime.text import MIMEText
@@ -14,6 +14,13 @@ from typing import List, Optional
 import io
 import PyPDF2
 from docx import Document
+import imaplib
+import email
+from email.header import decode_header
+import json
+import time
+import base64
+from email.utils import parsedate_to_datetime
 
 app = FastAPI()
 
@@ -38,6 +45,309 @@ ALLOWED_EXTENSIONS = {
 }
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
+
+# Store IMAP connections with caching
+imap_connections = {}
+email_cache = {}
+cache_timestamps = {}
+CACHE_DURATION = 30  # seconds
+
+def decode_email_header(header):
+    """Decode email header to readable text"""
+    if header is None:
+        return "No Subject"
+    decoded_parts = []
+    for part, encoding in decode_header(header):
+        if isinstance(part, bytes):
+            try:
+                decoded_parts.append(part.decode(encoding or 'utf-8', errors='ignore'))
+            except:
+                decoded_parts.append(part.decode('utf-8', errors='ignore'))
+        else:
+            decoded_parts.append(str(part))
+    return ''.join(decoded_parts)
+
+def parse_email_body(msg):
+    """Parse email body and return HTML content for display"""
+    html_body = ""
+    text_body = ""
+    attachments = []
+    
+    if msg.is_multipart():
+        for part in msg.walk():
+            content_type = part.get_content_type()
+            content_disposition = str(part.get("Content-Disposition"))
+            
+            if "attachment" in content_disposition:
+                filename = part.get_filename()
+                if filename:
+                    filename = decode_email_header(filename)
+                    attachments.append(filename)
+                continue
+            
+            if content_type == "text/html":
+                try:
+                    payload = part.get_payload(decode=True)
+                    html_body = payload.decode('utf-8', errors='ignore')
+                except:
+                    pass
+            elif content_type == "text/plain" and not html_body:
+                try:
+                    payload = part.get_payload(decode=True)
+                    text_body = payload.decode('utf-8', errors='ignore')
+                except:
+                    pass
+    else:
+        content_type = msg.get_content_type()
+        if content_type == "text/html":
+            try:
+                payload = msg.get_payload(decode=True)
+                html_body = payload.decode('utf-8', errors='ignore')
+            except:
+                pass
+        else:
+            try:
+                payload = msg.get_payload(decode=True)
+                text_body = payload.decode('utf-8', errors='ignore')
+            except:
+                pass
+    
+    if html_body:
+        return html_body, attachments
+    elif text_body:
+        text_body = text_body.replace('\n', '<br>')
+        return f"<div style='font-family: Arial, sans-serif;'>{text_body}</div>", attachments
+    else:
+        return "<p>No content available</p>", attachments
+
+def get_email_preview(msg):
+    """Get a plain text preview of the email"""
+    html_body, attachments = parse_email_body(msg)
+    if html_body:
+        text = re.sub(r'<[^>]+>', ' ', html_body)
+        text = ' '.join(text.split())
+        return text[:200] + "..." if len(text) > 200 else text
+    return "No preview available"
+
+def connect_imap(email_address, app_password):
+    """Connect to Gmail IMAP server"""
+    try:
+        imap = imaplib.IMAP4_SSL("imap.gmail.com")
+        imap.login(email_address, app_password)
+        return imap
+    except Exception as e:
+        print(f"IMAP connection error: {e}")
+        return None
+
+def select_folder(imap, folder_name):
+    """
+    Select a folder with proper quoting for special characters
+    This handles Gmail folder names like [Gmail]/Sent Mail
+    """
+    # Try different quoting formats
+    formats_to_try = [
+        f'"{folder_name}"',  # Double quotes inside string
+        folder_name,          # Raw name
+        folder_name.replace('[', '\\[').replace(']', '\\]'),  # Escape brackets
+    ]
+    
+    for fmt in formats_to_try:
+        try:
+            result = imap.select(fmt)
+            if result[0] == 'OK':
+                return fmt
+        except Exception as e:
+            print(f"Failed with format '{fmt}': {e}")
+            continue
+    
+    return None
+
+def get_all_folders_with_names(imap):
+    """Get all folders with their proper names"""
+    try:
+        status, folder_list = imap.list()
+        if status != 'OK':
+            return {}
+        
+        folders = {}
+        for folder_info in folder_list:
+            folder_str = folder_info.decode('utf-8')
+            print(f"Folder: {folder_str}")
+            
+            # Parse the folder name
+            import re
+            # Find the folder name in quotes at the end
+            match = re.search(r'"([^"]+)"\s*$', folder_str)
+            if match:
+                folder_name = match.group(1)
+                # Check flags
+                has_sent = '\\Sent' in folder_str
+                has_important = '\\Important' in folder_str
+                has_drafts = '\\Drafts' in folder_str
+                has_starred = '\\Flagged' in folder_str
+                has_trash = '\\Trash' in folder_str
+                has_spam = '\\Junk' in folder_str
+                has_all = '\\All' in folder_str
+                
+                # Map flags to folder types
+                if has_sent:
+                    folders['Sent'] = folder_name
+                elif has_drafts:
+                    folders['Drafts'] = folder_name
+                elif has_starred:
+                    folders['Starred'] = folder_name
+                elif has_important:
+                    folders['Important'] = folder_name
+                elif has_trash:
+                    folders['Trash'] = folder_name
+                elif has_spam:
+                    folders['Spam'] = folder_name
+                elif has_all and not has_sent:
+                    folders['Archive'] = folder_name
+        
+        # If Sent not found by flag, try to find it by name
+        if 'Sent' not in folders:
+            for folder_name in folders.values():
+                if 'sent' in folder_name.lower() and 'important' not in folder_name.lower():
+                    folders['Sent'] = folder_name
+                    break
+        
+        print(f"Folder mapping: {folders}")
+        return folders
+    except Exception as e:
+        print(f"Error getting folders: {e}")
+        return {}
+
+def get_folder_counts(imap, folder_mapping):
+    """Get email counts for all folders"""
+    folders = {}
+    
+    # Get the folder names from the mapping
+    sent_folder = folder_mapping.get('Sent', 'Sent Mail')
+    drafts_folder = folder_mapping.get('Drafts', 'Drafts')
+    starred_folder = folder_mapping.get('Starred', 'Starred')
+    important_folder = folder_mapping.get('Important', 'Important')
+    archive_folder = folder_mapping.get('Archive', 'All Mail')
+    spam_folder = folder_mapping.get('Spam', 'Spam')
+    trash_folder = folder_mapping.get('Trash', 'Trash')
+    
+    print(f"Sent folder from mapping: {sent_folder}")
+    
+    folder_names = {
+        'INBOX': 'INBOX',
+        'Sent': sent_folder,
+        'Drafts': drafts_folder,
+        'Starred': starred_folder,
+        'Important': important_folder,
+        'Archive': archive_folder,
+        'Spam': spam_folder,
+        'Trash': trash_folder
+    }
+    
+    for display_name, folder_path in folder_names.items():
+        try:
+            if folder_path:
+                # Use the select_folder function
+                selected = select_folder(imap, folder_path)
+                if selected:
+                    status, messages = imap.search(None, "ALL")
+                    if status == 'OK':
+                        email_ids = messages[0].split()
+                        folders[display_name] = len(email_ids)
+                    else:
+                        folders[display_name] = 0
+                else:
+                    folders[display_name] = 0
+        except Exception as e:
+            print(f"Error counting {display_name}: {e}")
+            folders[display_name] = 0
+    
+    return folders
+
+def fetch_emails_from_folder(imap, folder_path, limit=100):
+    """Fetch emails from a specific folder path"""
+    try:
+        # Use the select_folder function
+        selected = select_folder(imap, folder_path)
+        if not selected:
+            print(f"Failed to select folder: {folder_path}")
+            return []
+        
+        # Search for all emails
+        status, messages = imap.search(None, "ALL")
+        
+        if status != 'OK':
+            return []
+        
+        email_ids = messages[0].split()
+        if not email_ids:
+            return []
+        
+        # Get emails
+        if limit > 0 and len(email_ids) > limit:
+            email_ids = email_ids[-limit:]
+        email_ids.reverse()
+        
+        emails = []
+        
+        for email_id in email_ids:
+            try:
+                status, msg_data = imap.fetch(email_id, '(RFC822)')
+                if status != 'OK':
+                    continue
+                
+                for response_part in msg_data:
+                    if isinstance(response_part, tuple):
+                        msg = email.message_from_bytes(response_part[1])
+                        
+                        subject = decode_email_header(msg.get("Subject"))
+                        from_ = decode_email_header(msg.get("From"))
+                        to_ = decode_email_header(msg.get("To"))
+                        date = msg.get("Date", "")
+                        
+                        # Parse date
+                        try:
+                            date_obj = parsedate_to_datetime(date)
+                            date_formatted = date_obj.strftime("%b %d, %Y %I:%M %p")
+                        except:
+                            date_formatted = date
+                        
+                        # Check if read/unread
+                        status, flags = imap.fetch(email_id, '(FLAGS)')
+                        is_read = False
+                        if status == 'OK':
+                            flags_str = flags[0].decode('utf-8') if flags else ''
+                            is_read = '\\Seen' in flags_str
+                        
+                        # Get email body as HTML
+                        html_body, attachments = parse_email_body(msg)
+                        preview = get_email_preview(msg)
+                        
+                        emails.append({
+                            "id": email_id.decode('utf-8'),
+                            "from": from_,
+                            "to": to_,
+                            "subject": subject,
+                            "date": date,
+                            "date_formatted": date_formatted,
+                            "body": html_body,
+                            "preview": preview,
+                            "is_read": is_read,
+                            "has_attachments": len(attachments) > 0,
+                            "attachments": attachments,
+                            "folder": folder_path
+                        })
+                        
+                        if len(emails) >= limit:
+                            break
+            except Exception as e:
+                print(f"Error fetching email {email_id}: {e}")
+                continue
+        
+        return emails
+    except Exception as e:
+        print(f"Error fetching emails from {folder_path}: {e}")
+        return []
 
 def save_to_csv(sender, recipients, subject, attachments, status):
     """Save email details to CSV file"""
@@ -73,17 +383,14 @@ def extract_emails_from_text(text):
     if not text or not text.strip():
         return []
     
-    # Regex pattern for email validation
     email_pattern = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
     emails = re.findall(email_pattern, text)
     
-    # Clean and validate emails
     valid_emails = []
     seen = set()
     
     for email in emails:
         email = email.strip().lower()
-        # Basic validation
         if (email and 
             email not in seen and 
             len(email) < 255 and
@@ -103,9 +410,7 @@ def read_file_content(file_content, filename):
             return file_content.decode('utf-8', errors='ignore')
         
         elif ext == '.csv':
-            # Try different encodings for CSV
             content = file_content.decode('utf-8', errors='ignore')
-            # Also try to read as CSV and extract from all cells
             try:
                 csv_reader = csv.reader(io.StringIO(content))
                 all_text = []
@@ -148,6 +453,254 @@ def read_file_content(file_content, filename):
 async def get_home():
     with open("frontend.html", "r", encoding="utf-8") as file:
         return HTMLResponse(content=file.read())
+
+@app.post("/connect-email")
+async def connect_email(
+    email_address: str = Form(...),
+    app_password: str = Form(...)
+):
+    """Connect to email account with proper folder mapping"""
+    try:
+        imap = connect_imap(email_address, app_password)
+        if imap:
+            session_id = datetime.now().strftime("%Y%m%d%H%M%S%f")
+            
+            # Get folder mapping
+            folder_mapping = get_all_folders_with_names(imap)
+            
+            imap_connections[session_id] = {
+                "imap": imap,
+                "email": email_address,
+                "password": app_password,
+                "folder_mapping": folder_mapping,
+                "connected_at": datetime.now().isoformat()
+            }
+            
+            # Clear old cache
+            email_cache.clear()
+            cache_timestamps.clear()
+            
+            # Get folder counts
+            counts = get_folder_counts(imap, folder_mapping)
+            print(f"Folder counts: {counts}")
+            
+            # Get initial emails from inbox
+            inbox_emails = fetch_emails_from_folder(imap, "INBOX", 50)
+            
+            # Cache the emails
+            cache_key = f"{session_id}_INBOX"
+            email_cache[cache_key] = inbox_emails
+            cache_timestamps[cache_key] = time.time()
+            
+            return {
+                "success": True,
+                "message": "Connected successfully",
+                "session_id": session_id,
+                "counts": counts,
+                "emails": inbox_emails,
+                "folder_mapping": folder_mapping
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Failed to connect. Please check your credentials."
+            }
+    except Exception as e:
+        print(f"Connection error: {e}")
+        return {
+            "success": False,
+            "message": f"Connection error: {str(e)}"
+        }
+
+@app.post("/fetch-emails")
+async def fetch_emails_endpoint(
+    session_id: str = Form(...),
+    folder: str = Form("INBOX"),
+    limit: int = Form(100),
+    force_refresh: bool = Form(False)
+):
+    """Fetch emails with proper folder mapping"""
+    try:
+        if session_id not in imap_connections:
+            return {
+                "success": False,
+                "message": "Session expired or not connected",
+                "emails": [],
+                "counts": {}
+            }
+        
+        conn = imap_connections[session_id]
+        imap = conn["imap"]
+        folder_mapping = conn.get("folder_mapping", {})
+        
+        # Get the actual folder path
+        if folder == "INBOX":
+            folder_path = "INBOX"
+        else:
+            folder_path = folder_mapping.get(folder, folder)
+        
+        print(f"Fetching folder: {folder} -> path: {folder_path}")
+        
+        # Check if connection is still alive
+        try:
+            imap.noop()
+        except:
+            imap = connect_imap(conn["email"], conn["password"])
+            if imap:
+                conn["imap"] = imap
+            else:
+                return {
+                    "success": False,
+                    "message": "Connection lost. Please reconnect.",
+                    "emails": [],
+                    "counts": {}
+                }
+        
+        # Check cache
+        cache_key = f"{session_id}_{folder}"
+        
+        if not force_refresh and cache_key in email_cache and cache_key in cache_timestamps:
+            elapsed = time.time() - cache_timestamps[cache_key]
+            if elapsed < CACHE_DURATION:
+                emails = email_cache[cache_key]
+                counts = get_folder_counts(imap, folder_mapping)
+                return {
+                    "success": True,
+                    "emails": emails,
+                    "count": len(emails),
+                    "counts": counts,
+                    "folder": folder,
+                    "folder_path": folder_path,
+                    "from_cache": True
+                }
+        
+        # Fetch fresh emails
+        if folder == "Sent":
+            emails = fetch_emails_from_folder(imap, folder_path, 500)
+        else:
+            emails = fetch_emails_from_folder(imap, folder_path, limit)
+        
+        counts = get_folder_counts(imap, folder_mapping)
+        
+        print(f"Fetched {len(emails)} emails from {folder}")
+        
+        # Update cache
+        email_cache[cache_key] = emails
+        cache_timestamps[cache_key] = time.time()
+        
+        return {
+            "success": True,
+            "emails": emails,
+            "count": len(emails),
+            "counts": counts,
+            "folder": folder,
+            "folder_path": folder_path,
+            "from_cache": False
+        }
+    except Exception as e:
+        print(f"Error in fetch-emails: {e}")
+        return {
+            "success": False,
+            "message": f"Error fetching emails: {str(e)}",
+            "emails": [],
+            "counts": {}
+        }
+
+@app.post("/get-email-detail")
+async def get_email_detail(
+    session_id: str = Form(...),
+    email_id: str = Form(...),
+    folder: str = Form("INBOX")
+):
+    """Get full email details including body"""
+    try:
+        if session_id not in imap_connections:
+            return {
+                "success": False,
+                "message": "Session expired or not connected"
+            }
+        
+        conn = imap_connections[session_id]
+        imap = conn["imap"]
+        folder_mapping = conn.get("folder_mapping", {})
+        
+        # Get folder path
+        if folder == "INBOX":
+            folder_path = "INBOX"
+        else:
+            folder_path = folder_mapping.get(folder, folder)
+        
+        # Check connection
+        try:
+            imap.noop()
+        except:
+            imap = connect_imap(conn["email"], conn["password"])
+            if imap:
+                conn["imap"] = imap
+            else:
+                return {
+                    "success": False,
+                    "message": "Connection lost. Please reconnect."
+                }
+        
+        # Select the folder
+        selected = select_folder(imap, folder_path)
+        if not selected:
+            return {
+                "success": False,
+                "message": f"Failed to select folder"
+            }
+        
+        # Fetch the specific email
+        status, msg_data = imap.fetch(email_id.encode(), '(RFC822)')
+        if status != 'OK':
+            return {
+                "success": False,
+                "message": "Failed to fetch email"
+            }
+        
+        for response_part in msg_data:
+            if isinstance(response_part, tuple):
+                msg = email.message_from_bytes(response_part[1])
+                
+                subject = decode_email_header(msg.get("Subject"))
+                from_ = decode_email_header(msg.get("From"))
+                to_ = decode_email_header(msg.get("To"))
+                date = msg.get("Date", "")
+                
+                try:
+                    date_obj = parsedate_to_datetime(date)
+                    date_formatted = date_obj.strftime("%b %d, %Y %I:%M %p")
+                except:
+                    date_formatted = date
+                
+                html_body, attachments = parse_email_body(msg)
+                
+                return {
+                    "success": True,
+                    "email": {
+                        "id": email_id,
+                        "from": from_,
+                        "to": to_,
+                        "subject": subject,
+                        "date": date,
+                        "date_formatted": date_formatted,
+                        "body": html_body,
+                        "attachments": attachments,
+                        "has_attachments": len(attachments) > 0
+                    }
+                }
+        
+        return {
+            "success": False,
+            "message": "Email not found"
+        }
+    except Exception as e:
+        print(f"Error in get-email-detail: {e}")
+        return {
+            "success": False,
+            "message": f"Error fetching email: {str(e)}"
+        }
 
 @app.post("/send-email", response_class=HTMLResponse)
 async def send_email(
@@ -308,7 +861,6 @@ async def extract_emails_from_file(
 ):
     """Extract email addresses from uploaded file"""
     try:
-        # Check if file is empty
         content = await file.read()
         if not content or len(content) == 0:
             return {
@@ -320,7 +872,6 @@ async def extract_emails_from_file(
         filename = file.filename or "unknown"
         ext = os.path.splitext(filename)[1].lower()
         
-        # Check if file extension is supported for extraction
         supported_extensions = ['.csv', '.txt', '.pdf', '.docx']
         if ext not in supported_extensions:
             return {
@@ -329,7 +880,6 @@ async def extract_emails_from_file(
                 "emails": []
             }
         
-        # Read file content
         text_content = read_file_content(content, filename)
         
         if not text_content or not text_content.strip():
@@ -339,7 +889,6 @@ async def extract_emails_from_file(
                 "emails": []
             }
         
-        # Extract emails
         emails = extract_emails_from_text(text_content)
         
         if not emails:
@@ -349,7 +898,6 @@ async def extract_emails_from_file(
                 "emails": []
             }
         
-        # Return success with extracted emails
         return {
             "success": True,
             "message": f"File uploaded successfully. {len(emails)} email addresses extracted.",
