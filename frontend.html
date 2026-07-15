@@ -3774,22 +3774,17 @@
           <div class="form-group">
             <label>
               <i class="fas fa-heading"></i> Subject Template
-              <span class="placeholder-hint">Use {{placeholders}}</span>
+              <span class="placeholder-hint">Use {{placeholders}} or {placeholders}</span>
             </label>
-            <input type="text" id="subjectTemplate" 
-                   value="{{company_name}} Reaching out for AI Chatbots">
+            <input type="text" id="subjectTemplate" value="">
           </div>
 
           <div class="form-group">
             <label>
               <i class="fas fa-message"></i> Email Body Template
-              <span class="placeholder-hint">Use {{placeholders}}</span>
+              <span class="placeholder-hint">Use {{placeholders}} or {placeholders}</span>
             </label>
-            <textarea id="bodyTemplate" rows="8">Hi {{f_name}},
-
-Quick question: if someone gets into a car accident at 11pm and calls {{company_name}}, does it go to voicemail or does someone actually pick up?
-
-Thanks,</textarea>
+            <textarea id="bodyTemplate" rows="8"></textarea>
           </div>
 
           <div class="placeholder-help">
@@ -3798,6 +3793,10 @@ Thanks,</textarea>
             <span class="ph-tag">{{f_name}}</span>
             <span class="ph-tag">{{l_name}}</span>
             <span class="ph-tag">{{company_name}}</span>
+            <span class="ph-tag">{{Client_Name}}</span>
+            <span class="ph-tag">{{Matter_Name}}</span>
+            <span class="ph-tag">{{Document_Name}}</span>
+            <span class="ph-tag">{{Due_Date}}</span>
           </div>
         </div>
 
@@ -4272,6 +4271,10 @@ Thanks,</textarea>
       const unmappedCount = document.getElementById('unmappedCount');
       const duplicateCount = document.getElementById('duplicateCount');
       
+      // Main form elements
+      const mainSubject = document.getElementById('subject');
+      const mainMessage = document.getElementById('message');
+      
       // Delay elements - Seconds only
       const minDelayValue = document.getElementById('minDelayValue');
       const maxDelayValue = document.getElementById('maxDelayValue');
@@ -4304,6 +4307,9 @@ Thanks,</textarea>
       let isSending = false;
       let shouldStopSending = false;
       let currentSendTimeout = null;
+      
+      // Store column mapping info
+      let columnMappingInfo = {};
 
       if (!importInput || !notification || !bulkEmailList) return;
       
@@ -4319,6 +4325,7 @@ Thanks,</textarea>
       }
 
       function cleanVariableName(variable) {
+        // Handle both {{variable}} and {variable} formats
         return variable.replace(/[{}]/g, '').trim();
       }
 
@@ -4465,7 +4472,7 @@ Thanks,</textarea>
       }
 
       // ===================================================================
-      // DETECTION FUNCTIONS
+      // DETECTION FUNCTIONS - UPDATED FOR BOTH {{}} AND {} FORMATS
       // ===================================================================
 
       function detectVariablesFromTemplates() {
@@ -4474,22 +4481,49 @@ Thanks,</textarea>
         const bodyText = bodyTemplate.value || '';
         const combined = subjectText + ' ' + bodyText;
         
-        const regex = /{{([^}]+)}}/g;
         const matches = [];
+        
+        // Match {{variable}} format (double curly braces)
+        const regexDouble = /{{([^}]+)}}/g;
         let match;
-        while ((match = regex.exec(combined)) !== null) {
-          matches.push(match[0]);
+        while ((match = regexDouble.exec(combined)) !== null) {
+          const varName = match[1].trim();
+          if (varName) {
+            matches.push('{{' + varName + '}}');
+          }
         }
         
+        // Match {variable} format (single curly braces)
+        const regexSingle = /{([^{}]+)}/g;
+        while ((match = regexSingle.exec(combined)) !== null) {
+          const varName = match[1].trim();
+          // Skip HTML tags, CSS, and empty
+          if (varName && 
+              !varName.includes('<') && 
+              !varName.includes('>') && 
+              !varName.includes(':') &&
+              !varName.startsWith('/') &&
+              !varName.endsWith('/')) {
+            matches.push('{{' + varName + '}}');
+          }
+        }
+        
+        // Remove duplicates (case-insensitive)
         const unique = [];
         const seen = new Set();
         for (const m of matches) {
-          if (!seen.has(m)) {
-            seen.add(m);
+          const cleanVar = m.replace(/[{}]/g, '').trim().toLowerCase();
+          if (cleanVar && !seen.has(cleanVar)) {
+            seen.add(cleanVar);
             unique.push(m);
           }
         }
         return unique;
+      }
+
+      function cleanVariableName(variable) {
+        // Handle both {{variable}} and {variable} formats
+        return variable.replace(/[{}]/g, '').trim();
       }
 
       function detectCSVHeaders() {
@@ -4518,12 +4552,25 @@ Thanks,</textarea>
       }
 
       // ===================================================================
-      // RENDER MAPPING TABLE
+      // RENDER MAPPING TABLE - FIXED DROPDOWN BUG
       // ===================================================================
 
       function renderMappingTable() {
         csvHeaders = detectCSVHeaders();
-        detectedVariables = detectVariablesFromTemplates();
+        
+        // EXCLUDE 'subject' and 'body' columns from mapping table
+        const filteredHeaders = csvHeaders.filter(h => {
+          const lower = h.toLowerCase();
+          return lower !== 'subject' && lower !== 'body' && lower !== 'email_subject' && lower !== 'message';
+        });
+        
+        // Detect variables from templates (excluding subject and body placeholders)
+        const allVariables = detectVariablesFromTemplates();
+        detectedVariables = allVariables.filter(v => {
+          const clean = cleanVariableName(v).toLowerCase();
+          return clean !== 'subject' && clean !== 'body' && clean !== 'email_subject' && clean !== 'message';
+        });
+        
         mappingSelections = {};
         manualOverrides = new Set();
         
@@ -4533,7 +4580,7 @@ Thanks,</textarea>
               <td colspan="3" style="text-align: center; color: #6a7b9e; padding: 40px;">
                 <i class="fas fa-info-circle" style="font-size: 32px; display: block; margin-bottom: 12px;"></i>
                 No variables detected in the templates.<br>
-                Add placeholders like <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{{email}}</code> or <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{{f_name}}</code>.
+                Add placeholders like <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{{email}}</code> or <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{Client_Name}</code>.
               </td>
             </tr>
           `;
@@ -4545,10 +4592,10 @@ Thanks,</textarea>
         
         detectedVariables.forEach(variable => {
           const cleanVar = cleanVariableName(variable);
-          const suggested = findBestMatch(variable, csvHeaders);
+          const suggested = findBestMatch(variable, filteredHeaders);
           
           let options = '<option value="">-- Select CSV Column --</option>';
-          for (const header of csvHeaders) {
+          for (const header of filteredHeaders) {
             const selected = (suggested === header) ? 'selected' : '';
             options += `<option value="${header}" ${selected}>${header}</option>`;
           }
@@ -4594,8 +4641,13 @@ Thanks,</textarea>
         
         mappingTableBody.innerHTML = html;
         
+        // Use event delegation for dropdown changes
         document.querySelectorAll('.mapping-select').forEach(select => {
-          select.addEventListener('change', function() {
+          // Clone and replace to remove any existing listeners
+          const newSelect = select.cloneNode(true);
+          select.parentNode.replaceChild(newSelect, select);
+          
+          newSelect.addEventListener('change', function() {
             const variable = this.dataset.variable;
             const previousValue = mappingSelections[variable];
             const newValue = this.value;
@@ -4655,6 +4707,13 @@ Thanks,</textarea>
           mappingStatusBadge.className = 'mapping-status-badge duplicate';
           mappingContinueBtn.disabled = true;
           mappingErrorText.textContent = 'Duplicate mappings detected for columns: ' + Array.from(duplicates).join(', ') + '. Please resolve conflicts.';
+          mappingError.classList.add('show');
+          isMappingReady = false;
+        } else if (total === 0) {
+          mappingStatusBadge.textContent = '⚠ No Variables';
+          mappingStatusBadge.className = 'mapping-status-badge incomplete';
+          mappingContinueBtn.disabled = true;
+          mappingErrorText.textContent = 'No template variables detected. Add placeholders like {{email}} or {Client_Name} to your templates.';
           mappingError.classList.add('show');
           isMappingReady = false;
         } else {
@@ -4754,13 +4813,19 @@ Thanks,</textarea>
       // ===================================================================
 
       function autoMapAll() {
+        // Get filtered headers (exclude subject and body)
+        const filteredHeaders = csvHeaders.filter(h => {
+          const lower = h.toLowerCase();
+          return lower !== 'subject' && lower !== 'body' && lower !== 'email_subject' && lower !== 'message';
+        });
+        
         const selects = document.querySelectorAll('.mapping-select');
         let changed = false;
         
         selects.forEach(select => {
           const variable = select.dataset.variable;
           const currentValue = mappingSelections[variable] || '';
-          const bestMatch = findBestMatch(variable, csvHeaders);
+          const bestMatch = findBestMatch(variable, filteredHeaders);
           
           if (bestMatch && bestMatch !== currentValue) {
             select.value = bestMatch;
@@ -4782,19 +4847,23 @@ Thanks,</textarea>
       }
 
       // ===================================================================
-      // PREVIEW WITH MAPPINGS
+      // PREVIEW WITH MAPPINGS - UPDATED FOR BOTH FORMATS
       // ===================================================================
 
       function replacePlaceholdersWithMapping(text, record) {
+        if (!text) return text;
         let result = text;
         const selects = document.querySelectorAll('.mapping-select');
         
         selects.forEach(select => {
           const variable = select.dataset.variable;
+          const cleanVar = variable.replace(/[{}]/g, '').trim();
           const column = select.value;
           if (column && record[column] !== undefined && record[column] !== null) {
             const value = String(record[column]);
-            result = result.split(variable).join(value);
+            // Replace both {{variable}} and {variable} formats
+            result = result.split('{{' + cleanVar + '}}').join(value);
+            result = result.split('{' + cleanVar + '}').join(value);
           }
         });
         
@@ -4869,6 +4938,37 @@ Thanks,</textarea>
 
       function showValidationPanel(data) {
         validatedData = data;
+        
+        // Extract subject and body columns if they exist
+        const headers = data.valid_records && data.valid_records.length > 0 ? 
+          Object.keys(data.valid_records[0]) : [];
+        
+        // Find subject column
+        const subjectCol = headers.find(h => {
+          const lower = h.toLowerCase();
+          return lower === 'subject' || lower === 'email_subject' || lower === 'mail_subject';
+        });
+        
+        // Find body column
+        const bodyCol = headers.find(h => {
+          const lower = h.toLowerCase();
+          return lower === 'body' || lower === 'message' || lower === 'content' || lower === 'email_body' || lower === 'mail_body';
+        });
+        
+        // Populate subject and body templates from CSV if they exist
+        if (subjectCol && data.valid_records && data.valid_records.length > 0) {
+          const subjectValue = data.valid_records[0][subjectCol] || '';
+          if (subjectValue) {
+            subjectTemplate.value = subjectValue;
+          }
+        }
+        
+        if (bodyCol && data.valid_records && data.valid_records.length > 0) {
+          const bodyValue = data.valid_records[0][bodyCol] || '';
+          if (bodyValue) {
+            bodyTemplate.value = bodyValue;
+          }
+        }
         
         validationTotal.textContent = data.total_rows || 0;
         validationValid.textContent = data.valid_count || 0;

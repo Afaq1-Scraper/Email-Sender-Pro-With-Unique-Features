@@ -10,7 +10,7 @@ import os
 import csv
 import re
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Dict, Any, Tuple
 import io
 import PyPDF2
 from docx import Document
@@ -21,6 +21,8 @@ import json
 import time
 import base64
 from email.utils import parsedate_to_datetime
+import pandas as pd
+import openpyxl
 
 app = FastAPI()
 
@@ -51,6 +53,560 @@ imap_connections = {}
 email_cache = {}
 cache_timestamps = {}
 CACHE_DURATION = 30  # seconds
+
+# =============================================================================
+# INTELLIGENT COLUMN ANALYZER
+# =============================================================================
+
+# Comprehensive alias dictionaries for all field types
+ALIASES = {
+    'email': {
+        'email', 'e-mail', 'emailaddress', 'email_address', 'emailid', 'email_id',
+        'mail', 'gmail', 'gmailaddress', 'primaryemail', 'secondaryemail',
+        'workemail', 'personalemail', 'contactemail', 'officeemail', 'businessemail',
+        'senderemail', 'recipientemail', 'to', 'from', 'replyto', 'loginemail',
+        'useremail', 'registeredemail', 'customeremail', 'clientemail',
+        'employeeemail', 'owneremail', 'mailaddress', 'mail_address',
+        'email1', 'email2', 'email_primary', 'email_secondary', 'email_work',
+        'email_personal', 'email_business', 'email_contact', 'email_customer',
+        'email_client', 'email_employee', 'email_owner', 'email_sender',
+        'email_recipient', 'email_account', 'accountemail', 'account_email'
+    },
+    'first_name': {
+        'firstname', 'first_name', 'fname', 'givenname', 'given_name',
+        'forename', 'namefirst', 'first', 'personfirstname', 'customerfirstname',
+        'clientfirstname', 'employeefirstname', 'contactfirstname', 'first_name_1',
+        'firstname1', 'f_name', 'given', 'given_name1', 'first_nm', 'f_nm',
+        'emp_firstname', 'client_first', 'customer_first', 'user_firstname',
+        'user_first', 'first_n', 'f_n', 'first_name_customer', 'first_name_client',
+        'first_name_employee', 'first_name_contact', 'first_name_user',
+        'firstname_user', 'firstname_client', 'firstname_customer'
+    },
+    'last_name': {
+        'lastname', 'last_name', 'lname', 'surname', 'familyname', 'family_name',
+        'secondname', 'last', 'personlastname', 'clientlastname', 'employeelastname',
+        'contactlastname', 'last_name_1', 'lastname1', 'l_name', 'surname1',
+        'family', 'family_nm', 'last_nm', 'l_nm', 'emp_lastname', 'client_last',
+        'customer_last', 'user_lastname', 'user_last', 'last_n', 'l_n',
+        'last_name_customer', 'last_name_client', 'last_name_employee',
+        'last_name_contact', 'last_name_user', 'lastname_user', 'lastname_client',
+        'lastname_customer'
+    },
+    'full_name': {
+        'fullname', 'full_name', 'clientname', 'customername', 'personname',
+        'contactname', 'displayname', 'name', 'username', 'recipientname',
+        'ownername', 'full', 'full_nm', 'fullname1', 'name_full', 'complete_name',
+        'full_name1', 'person_name', 'client_name', 'customer_name', 'user_name',
+        'full_name_customer', 'full_name_client', 'full_name_contact',
+        'full_name_user', 'fullname_customer', 'fullname_client',
+        'full_name_employee', 'fullname_employee'
+    },
+    'company': {
+        'company', 'companyname', 'organization', 'organisation', 'business',
+        'businessname', 'firm', 'lawfirm', 'office', 'employer', 'agency',
+        'vendor', 'supplier', 'startup', 'enterprise', 'corporation', 'corp',
+        'clientcompany', 'company_name', 'firmname', 'lawfirmname', 'org',
+        'org_name', 'business_name', 'company_nm', 'firm_nm', 'organization_name',
+        'organisation_name', 'company_name1', 'client_company', 'customer_company',
+        'user_company', 'company_user', 'company_client', 'company_customer',
+        'company_employee', 'employee_company'
+    },
+    'subject': {
+        'subject', 'emailsubject', 'mailtitle', 'title', 'headline', 'topic',
+        'email_title', 'mail_subject', 'subject_line', 'subjectline', 'subj',
+        'email_subject', 'msg_subject', 'message_subject', 'topic_name',
+        'title_name', 'subject_name', 'email_title_name', 'mail_title',
+        'email_topic', 'mail_topic'
+    },
+    'body': {
+        'body', 'message', 'content', 'emailbody', 'mailbody', 'description',
+        'details', 'text', 'html', 'mail_content', 'email_content',
+        'message_body', 'msg_body', 'body_text', 'body_html', 'content_text',
+        'email_message', 'mail_message', 'message_text', 'email_content_text',
+        'mail_content_text', 'body_content', 'message_content'
+    },
+    'phone': {
+        'phone', 'mobile', 'telephone', 'contact', 'contactnumber', 'contact_no',
+        'cell', 'phonenumber', 'officephone', 'workphone', 'homephone', 'phone_no',
+        'phone_number', 'mobile_no', 'mobile_number', 'telephone_no', 'tel',
+        'phone_nm', 'contact_phone', 'business_phone', 'personal_phone',
+        'home_phone', 'work_phone', 'office_phone', 'cell_phone', 'mobile_phone',
+        'phone_work', 'phone_home', 'phone_mobile', 'phone_office'
+    },
+    'website': {
+        'website', 'web', 'domain', 'companywebsite', 'homepage', 'url', 'site',
+        'webaddress', 'portal', 'web_site', 'website_url', 'domain_name',
+        'company_web', 'business_website', 'company_url', 'website_address',
+        'web_address', 'home_page', 'company_site', 'business_site',
+        'web_domain', 'site_url', 'url_website'
+    },
+    'client_name': {
+        'client', 'clientname', 'customer', 'customername', 'fullname', 'name',
+        'recipient', 'recipientname', 'client_name', 'customer_name',
+        'recipient_name', 'client_fullname', 'customer_fullname',
+        'recipient_fullname', 'person_name', 'contact_name', 'user_name',
+        'client_full_name', 'customer_full_name', 'recipient_full_name'
+    },
+    'matter_name': {
+        'matter', 'case', 'casename', 'mattername', 'legalmatter', 'issue',
+        'subjectmatter', 'project', 'case_title', 'matter_title', 'case_name',
+        'matter_name', 'legal_matter', 'case_number', 'matter_number',
+        'project_name', 'case_description', 'matter_description'
+    },
+    'document_name': {
+        'document', 'documentname', 'attachment', 'attachmentname', 'file',
+        'filename', 'contract', 'agreement', 'document_title', 'doc_name',
+        'document_name', 'file_name', 'attachment_name', 'contract_name',
+        'agreement_name', 'document_description', 'file_description'
+    },
+    'due_date': {
+        'duedate', 'deadline', 'expiry', 'expiration', 'targetdate',
+        'submissiondate', 'lastdate', 'due_date', 'deadline_date',
+        'expiry_date', 'expiration_date', 'target_date', 'submission_date',
+        'last_date', 'completion_date', 'end_date', 'final_date'
+    },
+    'meeting_date': {
+        'meetingdate', 'appointmentdate', 'scheduleddate', 'visitdate',
+        'meeting_date', 'appointment_date', 'scheduled_date', 'visit_date',
+        'meeting_day', 'appointment_day', 'schedule_date', 'meeting_schedule'
+    },
+    'meeting_time': {
+        'meetingtime', 'appointmenttime', 'time', 'scheduledtime', 'meeting_time',
+        'appointment_time', 'scheduled_time', 'meeting_hour', 'appointment_hour',
+        'time_slot', 'meeting_slot'
+    },
+    'office_address': {
+        'office', 'officeaddress', 'address', 'companyaddress', 'businessaddress',
+        'firmaddress', 'location', 'branch', 'office_address', 'company_address',
+        'business_address', 'firm_address', 'office_location', 'branch_address',
+        'street_address', 'mailing_address', 'physical_address'
+    },
+    'law_firm': {
+        'lawfirm', 'lawfirmname', 'firm', 'legaloffice', 'legalfirm',
+        'law_firm', 'law_firm_name', 'firm_name', 'legal_office',
+        'legal_firm', 'law_office', 'attorney_office'
+    },
+    'attorney': {
+        'attorney', 'lawyer', 'lawyername', 'attorneyname', 'advocate',
+        'solicitor', 'legaladvisor', 'attorney_name', 'lawyer_name',
+        'attorney_fullname', 'lawyer_fullname', 'legal_counsel',
+        'counsel', 'legal_rep'
+    },
+    'position': {
+        'position', 'designation', 'title', 'jobtitle', 'role', 'occupation',
+        'job_title', 'position_title', 'employee_position', 'role_name',
+        'job_role', 'position_name', 'designation_name'
+    }
+}
+
+# Known column aliases for quick lookup
+ALL_ALIASES = set()
+for field_type, aliases in ALIASES.items():
+    ALL_ALIASES.update(aliases)
+
+def normalize_column_name(name: str) -> str:
+    """
+    Normalize a column name by removing special characters, spaces, and converting to lowercase.
+    """
+    if not name:
+        return ""
+    # Convert to lowercase
+    normalized = name.lower().strip()
+    # Remove special characters but keep letters and numbers
+    normalized = re.sub(r'[^a-z0-9]', '', normalized)
+    return normalized
+
+def normalize_email(email: str) -> str:
+    """
+    Normalize email address: strip whitespace, convert to lowercase.
+    """
+    if not email:
+        return ""
+    return email.strip().lower()
+
+def is_valid_email(email: str) -> bool:
+    """
+    Validate email format using regex.
+    """
+    if not email:
+        return False
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return bool(re.match(email_pattern, email.strip()))
+
+def get_column_mapping(columns: List[str]) -> Dict[str, str]:
+    """
+    Intelligently map column names to field types.
+    Returns a dictionary mapping field_type -> original_column_name.
+    """
+    mapping = {}
+    used_columns = set()
+    
+    # Normalize all columns
+    normalized_columns = {}
+    for col in columns:
+        normalized = normalize_column_name(col)
+        if normalized:
+            normalized_columns[normalized] = col
+    
+    # For each field type, find the best match
+    for field_type, aliases in ALIASES.items():
+        best_match = None
+        best_score = 0
+        
+        for col, original in normalized_columns.items():
+            if original in used_columns:
+                continue
+            
+            # Check if column exactly matches an alias
+            if col in aliases:
+                score = 100  # Perfect match
+            else:
+                # Calculate similarity score
+                score = get_similarity_score(col, aliases)
+            
+            if score > best_score and score > 30:  # Minimum threshold
+                best_score = score
+                best_match = original
+        
+        if best_match:
+            mapping[field_type] = best_match
+            used_columns.add(best_match)
+    
+    # Special handling: If full_name exists but first_name and last_name don't
+    if 'full_name' in mapping and 'first_name' not in mapping and 'last_name' not in mapping:
+        # We'll handle this during data processing
+        pass
+    
+    return mapping
+
+def get_similarity_score(column: str, aliases: set) -> int:
+    """
+    Calculate similarity score between a column name and a set of aliases.
+    Uses string distance and partial matching.
+    """
+    best_score = 0
+    
+    for alias in aliases:
+        # Check if column contains alias or vice versa
+        if column in alias or alias in column:
+            # Calculate how much they overlap
+            overlap = min(len(column), len(alias))
+            score = (overlap / max(len(column), len(alias))) * 100
+            best_score = max(best_score, score)
+        
+        # Check if they share common prefixes (first 3 characters)
+        if len(column) >= 3 and len(alias) >= 3:
+            if column[:3] == alias[:3]:
+                best_score = max(best_score, 60)
+        
+        # Check if they share common suffixes (last 3 characters)
+        if len(column) >= 3 and len(alias) >= 3:
+            if column[-3:] == alias[-3:]:
+                best_score = max(best_score, 50)
+    
+    return best_score
+
+def split_full_name(full_name: str) -> Tuple[str, str]:
+    """
+    Split a full name into first name and last name.
+    Handles multi-word names intelligently.
+    """
+    if not full_name:
+        return "", ""
+    
+    parts = full_name.strip().split()
+    
+    if not parts:
+        return "", ""
+    
+    if len(parts) == 1:
+        return parts[0], ""
+    
+    # First part is first name, rest is last name
+    first_name = parts[0]
+    last_name = " ".join(parts[1:])
+    
+    return first_name, last_name
+
+def detect_file_type(file_content: bytes, filename: str) -> str:
+    """
+    Detect the file type from content and extension.
+    """
+    ext = os.path.splitext(filename)[1].lower()
+    
+    # Check extension first
+    if ext == '.csv':
+        return 'csv'
+    elif ext in ['.xlsx', '.xls']:
+        return 'excel'
+    elif ext == '.tsv':
+        return 'tsv'
+    elif ext == '.txt':
+        return 'txt'
+    
+    # Try to detect from content
+    try:
+        # Check if it's a CSV by looking for commas
+        sample = file_content[:1024].decode('utf-8', errors='ignore')
+        if ',' in sample and '\n' in sample:
+            # Check if it's not a TSV
+            if '\t' not in sample or sample.count(',') > sample.count('\t'):
+                return 'csv'
+        if '\t' in sample and '\n' in sample:
+            return 'tsv'
+    except:
+        pass
+    
+    return 'unknown'
+
+def read_file_content(file_content: bytes, filename: str) -> Tuple[List[Dict], Dict]:
+    """
+    Read file content and return data rows with column mapping.
+    Returns: (data_rows, analysis_report)
+    """
+    file_type = detect_file_type(file_content, filename)
+    data = []
+    headers = []
+    report = {
+        'total_rows': 0,
+        'valid_emails': 0,
+        'invalid_emails': 0,
+        'duplicates_removed': 0,
+        'blank_rows': 0,
+        'mapped_columns': {},
+        'unmapped_columns': [],
+        'extra_columns': [],
+        'column_names': [],
+        'has_full_name': False,
+        'has_company': False
+    }
+    
+    try:
+        if file_type == 'csv':
+            # Try to read CSV with different encodings
+            encodings = ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']
+            content = None
+            for enc in encodings:
+                try:
+                    content = file_content.decode(enc)
+                    break
+                except:
+                    continue
+            
+            if content is None:
+                content = file_content.decode('utf-8', errors='ignore')
+            
+            # Read CSV
+            csv_reader = csv.reader(io.StringIO(content))
+            rows = list(csv_reader)
+            
+            if rows:
+                headers = rows[0]
+                data_rows = rows[1:] if len(rows) > 1 else []
+                
+                # Clean up headers
+                headers = [h.strip() for h in headers]
+                
+                # Get column mapping
+                mapping = get_column_mapping(headers)
+                report['mapped_columns'] = mapping
+                
+                # Build data objects
+                seen_emails = set()
+                for row in data_rows:
+                    if not row or all(not cell.strip() for cell in row):
+                        report['blank_rows'] += 1
+                        continue
+                    
+                    # Ensure row has all columns
+                    while len(row) < len(headers):
+                        row.append('')
+                    
+                    # Extract fields based on mapping
+                    row_data = {}
+                    for field_type, col_name in mapping.items():
+                        try:
+                            col_index = headers.index(col_name)
+                            value = row[col_index].strip() if col_index < len(row) else ''
+                            row_data[field_type] = value
+                        except:
+                            row_data[field_type] = ''
+                    
+                    # Handle special cases
+                    # Check if email is valid
+                    email = row_data.get('email', '')
+                    if email:
+                        email = normalize_email(email)
+                        if is_valid_email(email):
+                            if email not in seen_emails:
+                                seen_emails.add(email)
+                                row_data['email'] = email
+                                report['valid_emails'] += 1
+                                data.append(row_data)
+                            else:
+                                report['duplicates_removed'] += 1
+                        else:
+                            report['invalid_emails'] += 1
+                    else:
+                        report['invalid_emails'] += 1
+                    
+                    # If full_name exists and first_name/last_name don't, split it
+                    if 'full_name' in row_data and row_data.get('full_name'):
+                        if not row_data.get('first_name') and not row_data.get('last_name'):
+                            first_name, last_name = split_full_name(row_data.get('full_name', ''))
+                            row_data['first_name'] = first_name
+                            row_data['last_name'] = last_name
+                    
+                    # Track if we have full_name and company
+                    if 'full_name' in mapping:
+                        report['has_full_name'] = True
+                    if 'company' in mapping:
+                        report['has_company'] = True
+        
+        elif file_type in ['excel', 'xlsx', 'xls']:
+            # Read Excel file using pandas
+            df = pd.read_excel(io.BytesIO(file_content), engine='openpyxl' if file_type == 'xlsx' else None)
+            
+            # Clean headers
+            headers = [str(h).strip() for h in df.columns]
+            
+            # Get column mapping
+            mapping = get_column_mapping(headers)
+            report['mapped_columns'] = mapping
+            
+            # Process data
+            seen_emails = set()
+            for index, row in df.iterrows():
+                # Check for blank row
+                if row.isnull().all() or all(str(v).strip() == '' for v in row):
+                    report['blank_rows'] += 1
+                    continue
+                
+                # Extract fields based on mapping
+                row_data = {}
+                for field_type, col_name in mapping.items():
+                    try:
+                        value = str(row.get(col_name, '')).strip() if not pd.isna(row.get(col_name, '')) else ''
+                        row_data[field_type] = value
+                    except:
+                        row_data[field_type] = ''
+                
+                # Handle email
+                email = row_data.get('email', '')
+                if email:
+                    email = normalize_email(email)
+                    if is_valid_email(email):
+                        if email not in seen_emails:
+                            seen_emails.add(email)
+                            row_data['email'] = email
+                            report['valid_emails'] += 1
+                            data.append(row_data)
+                        else:
+                            report['duplicates_removed'] += 1
+                    else:
+                        report['invalid_emails'] += 1
+                else:
+                    report['invalid_emails'] += 1
+                
+                # Split full name if needed
+                if 'full_name' in row_data and row_data.get('full_name'):
+                    if not row_data.get('first_name') and not row_data.get('last_name'):
+                        first_name, last_name = split_full_name(row_data.get('full_name', ''))
+                        row_data['first_name'] = first_name
+                        row_data['last_name'] = last_name
+                
+                if 'full_name' in mapping:
+                    report['has_full_name'] = True
+                if 'company' in mapping:
+                    report['has_company'] = True
+        
+        else:
+            # Try to parse as text
+            content = file_content.decode('utf-8', errors='ignore')
+            lines = content.split('\n')
+            headers = []
+            data_rows = []
+            
+            for line in lines:
+                if line.strip():
+                    # Try to detect delimiter
+                    if '\t' in line:
+                        parts = line.split('\t')
+                    else:
+                        parts = [p.strip() for p in line.split(',') if p.strip()]
+                    
+                    if not headers:
+                        headers = [h.strip() for h in parts]
+                    else:
+                        data_rows.append(parts)
+            
+            if headers:
+                # Get column mapping
+                mapping = get_column_mapping(headers)
+                report['mapped_columns'] = mapping
+                
+                # Process data
+                seen_emails = set()
+                for row in data_rows:
+                    if not row or all(not cell.strip() for cell in row):
+                        report['blank_rows'] += 1
+                        continue
+                    
+                    row_data = {}
+                    for field_type, col_name in mapping.items():
+                        try:
+                            col_index = headers.index(col_name)
+                            value = row[col_index].strip() if col_index < len(row) else ''
+                            row_data[field_type] = value
+                        except:
+                            row_data[field_type] = ''
+                    
+                    email = row_data.get('email', '')
+                    if email:
+                        email = normalize_email(email)
+                        if is_valid_email(email):
+                            if email not in seen_emails:
+                                seen_emails.add(email)
+                                row_data['email'] = email
+                                report['valid_emails'] += 1
+                                data.append(row_data)
+                            else:
+                                report['duplicates_removed'] += 1
+                        else:
+                            report['invalid_emails'] += 1
+                    else:
+                        report['invalid_emails'] += 1
+                    
+                    if 'full_name' in row_data and row_data.get('full_name'):
+                        if not row_data.get('first_name') and not row_data.get('last_name'):
+                            first_name, last_name = split_full_name(row_data.get('full_name', ''))
+                            row_data['first_name'] = first_name
+                            row_data['last_name'] = last_name
+                    
+                    if 'full_name' in mapping:
+                        report['has_full_name'] = True
+                    if 'company' in mapping:
+                        report['has_company'] = True
+    
+    except Exception as e:
+        print(f"Error reading file: {e}")
+        # Return empty data with error info
+        return [], {'error': str(e)}
+    
+    # Update report
+    report['total_rows'] = report['valid_emails'] + report['invalid_emails'] + report['duplicates_removed']
+    report['column_names'] = headers
+    
+    # Find unmapped columns
+    mapped_cols = set(report['mapped_columns'].values())
+    report['unmapped_columns'] = [col for col in headers if col and col not in mapped_cols]
+    report['extra_columns'] = report['unmapped_columns']
+    
+    return data, report
+
+# =============================================================================
+# EXISTING FUNCTIONS (UNCHANGED)
+# =============================================================================
 
 def decode_email_header(header):
     """Decode email header to readable text"""
@@ -385,8 +941,8 @@ def extract_emails_from_text(text):
     
     return valid_emails
 
-def read_file_content(file_content, filename):
-    """Read content from uploaded file based on extension"""
+def read_file_content_simple(file_content, filename):
+    """Read content from uploaded file based on extension (for email extraction)"""
     ext = os.path.splitext(filename)[1].lower()
     
     try:
@@ -432,6 +988,10 @@ def read_file_content(file_content, filename):
     except Exception as e:
         print(f"File read error: {e}")
         return ''
+
+# =============================================================================
+# FASTAPI ENDPOINTS (EXISTING, UNCHANGED)
+# =============================================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def get_home():
@@ -690,7 +1250,18 @@ async def send_email(
             recipients = [email.strip() for email in recipientEmails.split(',') if email.strip()]
         
         if not recipients:
-            return HTMLResponse(content="""...""")
+            return HTMLResponse(content="""
+            <html>
+            <head><title>Error</title></head>
+            <body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0;">
+                <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                    <h1 style="color: #fc8181;">Error</h1>
+                    <p>No recipients provided.</p>
+                    <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px;">Go Back</a>
+                </div>
+            </body>
+            </html>
+            """)
         
         msg = MIMEMultipart()
         msg['From'] = senderEmail
@@ -704,11 +1275,33 @@ async def send_email(
                 if file.filename and file.filename.strip():
                     content = await file.read()
                     if len(content) > MAX_FILE_SIZE:
-                        return HTMLResponse(content=f"""...""")
+                        return HTMLResponse(content=f"""
+                        <html>
+                        <head><title>Error</title></head>
+                        <body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0;">
+                            <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                                <h1 style="color: #fc8181;">Error</h1>
+                                <p>File "{file.filename}" exceeds 25MB limit.</p>
+                                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px;">Go Back</a>
+                            </div>
+                        </body>
+                        </html>
+                        """)
                     
                     ext = os.path.splitext(file.filename)[1].lower()
                     if ext and ext not in ALLOWED_EXTENSIONS:
-                        return HTMLResponse(content=f"""...""")
+                        return HTMLResponse(content=f"""
+                        <html>
+                        <head><title>Error</title></head>
+                        <body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0;">
+                            <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                                <h1 style="color: #fc8181;">Error</h1>
+                                <p>File type "{ext}" is not supported.</p>
+                                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px;">Go Back</a>
+                            </div>
+                        </body>
+                        </html>
+                        """)
                     
                     part = MIMEBase('application', 'octet-stream')
                     part.set_payload(content)
@@ -724,10 +1317,49 @@ async def send_email(
         
         save_to_csv(senderEmail, recipients, subject, attachment_names, "Success")
         
-        return HTMLResponse(content=f"""<html>...</html>""")
+        return HTMLResponse(content=f"""
+        <html>
+        <head>
+            <title>Email Sent</title>
+            <style>
+                body {{ font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0; }}
+                .container {{ background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }}
+                .success {{ color: #48bb78; }}
+                .details {{ background: #f7fafc; padding: 15px; border-radius: 10px; margin: 15px 0; text-align: left; }}
+                .detail-row {{ padding: 5px 0; border-bottom: 1px solid #e2e8f0; }}
+                .detail-row:last-child {{ border-bottom: none; }}
+                .btn {{ display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px; }}
+                .btn:hover {{ background: #5a67d8; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1 class="success">Email Sent Successfully!</h1>
+                <div class="details">
+                    <div class="detail-row"><strong>Status:</strong> Email delivered</div>
+                    <div class="detail-row"><strong>To:</strong> {", ".join(recipients)}</div>
+                    <div class="detail-row"><strong>Subject:</strong> {subject}</div>
+                    <div class="detail-row"><strong>Attachments:</strong> {len(attachment_names)} file(s)</div>
+                </div>
+                <a href="/" class="btn">Send Another Email</a>
+            </div>
+        </body>
+        </html>
+        """)
         
     except Exception as e:
-        return HTMLResponse(content=f"""<html>...</html>""")
+        return HTMLResponse(content=f"""
+        <html>
+        <head><title>Error</title></head>
+        <body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0;">
+            <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                <h1 style="color: #fc8181;">Error</h1>
+                <p>{str(e)}</p>
+                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px;">Go Back</a>
+            </div>
+        </body>
+        </html>
+        """)
 
 @app.post("/extract-emails")
 async def extract_emails_from_file(
@@ -754,7 +1386,7 @@ async def extract_emails_from_file(
                 "emails": []
             }
         
-        text_content = read_file_content(content, filename)
+        text_content = read_file_content_simple(content, filename)
         
         if not text_content or not text_content.strip():
             return {
@@ -792,7 +1424,18 @@ async def download_csv():
     csv_file = "email_history.csv"
     
     if not os.path.exists(csv_file):
-        return HTMLResponse(content="""<html>...</html>""")
+        return HTMLResponse(content="""
+        <html>
+        <head><title>No History</title></head>
+        <body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0;">
+            <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                <h1 style="color: #fc8181;">No History Found</h1>
+                <p>No email history available. Send some emails first!</p>
+                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px;">Go Back</a>
+            </div>
+        </body>
+        </html>
+        """)
     
     return FileResponse(
         csv_file,
@@ -800,135 +1443,161 @@ async def download_csv():
         filename=f"email_history_{datetime.now().strftime('%Y%m%d')}.csv"
     )
 
-# ===== CSV Validation Endpoint =====
+# =============================================================================
+# UPDATED CSV VALIDATION ENDPOINT (WITH INTELLIGENT ANALYZER)
+# =============================================================================
+
 @app.post("/validate-csv")
 async def validate_csv(file: UploadFile = File(...)):
     """
-    Validate CSV file with required columns: email, f_name, l_name, company_name
-    Returns validation results including valid and invalid records
+    Validate CSV/Excel file with intelligent column detection.
+    Automatically detects and maps columns regardless of naming convention.
     """
     try:
         content = await file.read()
         if not content or len(content) == 0:
             return {
                 "success": False,
-                "message": "Uploaded file is empty. Please select a file containing email data.",
+                "message": "Uploaded file is empty. Please select a file containing data.",
                 "total_rows": 0,
                 "valid_count": 0,
                 "invalid_count": 0,
                 "valid_records": [],
                 "invalid_records": [],
-                "email_list": []
+                "email_list": [],
+                "analysis_report": {
+                    "mapped_columns": {},
+                    "unmapped_columns": [],
+                    "extra_columns": [],
+                    "column_names": [],
+                    "has_full_name": False,
+                    "has_company": False
+                }
             }
         
-        csv_content = content.decode('utf-8', errors='ignore')
-        csv_reader = csv.reader(io.StringIO(csv_content))
-        rows = list(csv_reader)
+        filename = file.filename or "unknown"
         
-        if not rows or len(rows) < 2:
+        # Use the intelligent analyzer
+        data_rows, report = read_file_content(content, filename)
+        
+        if report.get('error'):
             return {
                 "success": False,
-                "message": "CSV file contains no data rows.",
+                "message": f"Error reading file: {report['error']}",
                 "total_rows": 0,
                 "valid_count": 0,
                 "invalid_count": 0,
                 "valid_records": [],
                 "invalid_records": [],
-                "email_list": []
+                "email_list": [],
+                "analysis_report": report
             }
         
-        headers = [h.strip().lower() for h in rows[0]]
-        required_fields = ['email', 'f_name', 'l_name', 'company_name']
-        
-        missing_headers = [f for f in required_fields if f not in headers]
-        if missing_headers:
-            return {
-                "success": False,
-                "message": f"CSV is missing required columns: {', '.join(missing_headers)}. Please ensure the CSV has: email, f_name, l_name, company_name.",
-                "total_rows": 0,
-                "valid_count": 0,
-                "invalid_count": 0,
-                "valid_records": [],
-                "invalid_records": [],
-                "email_list": []
-            }
-        
-        col_indices = {field: headers.index(field) for field in required_fields}
-        
+        # Process data for validation
         valid_records = []
         invalid_records = []
-        total_rows = len(rows) - 1
+        email_list = []
         
-        for i, row in enumerate(rows[1:], start=2):
-            row_num = i
-            
-            email = row[col_indices['email']].strip() if len(row) > col_indices['email'] else ''
-            f_name = row[col_indices['f_name']].strip() if len(row) > col_indices['f_name'] else ''
-            l_name = row[col_indices['l_name']].strip() if len(row) > col_indices['l_name'] else ''
-            company_name = row[col_indices['company_name']].strip() if len(row) > col_indices['company_name'] else ''
-            
+        for row in data_rows:
+            # Check if all required fields are present
             missing_fields = []
+            
+            email = row.get('email', '').strip()
+            first_name = row.get('first_name', '').strip()
+            last_name = row.get('last_name', '').strip()
+            company = row.get('company', '').strip()
+            
+            # Validate required fields
             if not email:
                 missing_fields.append('Email')
-            if not f_name:
-                missing_fields.append('First Name')
-            if not l_name:
-                missing_fields.append('Last Name')
-            if not company_name:
-                missing_fields.append('Company Name')
-            
-            if email and not re.match(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', email):
+            elif not is_valid_email(email):
                 missing_fields.append('Invalid Email Format')
+            
+            if not first_name:
+                missing_fields.append('First Name')
+            
+            if not last_name:
+                missing_fields.append('Last Name')
             
             if missing_fields:
                 invalid_records.append({
-                    'row_number': row_num,
+                    'row_number': len(valid_records) + len(invalid_records) + 1,
                     'email': email,
-                    'missing_fields': missing_fields
+                    'missing_fields': missing_fields,
+                    'data': row
                 })
             else:
-                valid_records.append({
+                # Valid record
+                record = {
                     'email': email,
-                    'f_name': f_name,
-                    'l_name': l_name,
-                    'company_name': company_name
-                })
+                    'f_name': first_name,
+                    'l_name': last_name,
+                    'company_name': company
+                }
+                # Add any additional fields from the original data
+                for key, value in row.items():
+                    if key not in ['email', 'first_name', 'last_name', 'company']:
+                        record[key] = value
+                
+                valid_records.append(record)
+                email_list.append(email)
         
         valid_count = len(valid_records)
         invalid_count = len(invalid_records)
         
+        # Generate summary message
         if valid_count == 0:
-            message = "No valid records were found in the uploaded CSV."
+            message = "No valid records were found in the uploaded file."
         elif invalid_count > 0:
             message = f"Validation completed. {valid_count} valid records found. {invalid_count} invalid records skipped."
         else:
             message = "Validation completed successfully. All records are valid!"
         
+        # Build response with detailed analysis report
         return {
             "success": True,
             "message": message,
-            "total_rows": total_rows,
+            "total_rows": report.get('total_rows', 0),
             "valid_count": valid_count,
             "invalid_count": invalid_count,
             "valid_records": valid_records,
             "invalid_records": invalid_records,
-            "email_list": [r['email'] for r in valid_records]
+            "email_list": email_list,
+            "analysis_report": {
+                "mapped_columns": report.get('mapped_columns', {}),
+                "unmapped_columns": report.get('unmapped_columns', []),
+                "extra_columns": report.get('extra_columns', []),
+                "column_names": report.get('column_names', []),
+                "has_full_name": report.get('has_full_name', False),
+                "has_company": report.get('has_company', False),
+                "duplicates_removed": report.get('duplicates_removed', 0),
+                "blank_rows": report.get('blank_rows', 0),
+                "valid_emails": report.get('valid_emails', 0),
+                "invalid_emails": report.get('invalid_emails', 0),
+                "total_rows_analyzed": len(data_rows) + invalid_count
+            }
         }
         
     except Exception as e:
         print(f"CSV Validation error: {e}")
+        import traceback
+        traceback.print_exc()
         return {
             "success": False,
-            "message": f"Error validating CSV: {str(e)}",
+            "message": f"Error validating file: {str(e)}",
             "total_rows": 0,
             "valid_count": 0,
             "invalid_count": 0,
             "valid_records": [],
             "invalid_records": [],
-            "email_list": []
+            "email_list": [],
+            "analysis_report": {}
         }
 
-# ===== Send Personalized Emails v3 (with dynamic mapping support) =====
+# =============================================================================
+# SEND PERSONALIZED EMAILS (UNCHANGED)
+# =============================================================================
+
 @app.post("/send-personalized-v3")
 async def send_personalized_emails_v3(request: Request):
     """
