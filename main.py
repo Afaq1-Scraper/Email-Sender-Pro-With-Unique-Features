@@ -144,11 +144,10 @@ def select_folder(imap, folder_name):
     Select a folder with proper quoting for special characters
     This handles Gmail folder names like [Gmail]/Sent Mail
     """
-    # Try different quoting formats
     formats_to_try = [
-        f'"{folder_name}"',  # Double quotes inside string
-        folder_name,          # Raw name
-        folder_name.replace('[', '\\[').replace(']', '\\]'),  # Escape brackets
+        f'"{folder_name}"',
+        folder_name,
+        folder_name.replace('[', '\\[').replace(']', '\\]'),
     ]
     
     for fmt in formats_to_try:
@@ -174,13 +173,10 @@ def get_all_folders_with_names(imap):
             folder_str = folder_info.decode('utf-8')
             print(f"Folder: {folder_str}")
             
-            # Parse the folder name
             import re
-            # Find the folder name in quotes at the end
             match = re.search(r'"([^"]+)"\s*$', folder_str)
             if match:
                 folder_name = match.group(1)
-                # Check flags
                 has_sent = '\\Sent' in folder_str
                 has_important = '\\Important' in folder_str
                 has_drafts = '\\Drafts' in folder_str
@@ -189,7 +185,6 @@ def get_all_folders_with_names(imap):
                 has_spam = '\\Junk' in folder_str
                 has_all = '\\All' in folder_str
                 
-                # Map flags to folder types
                 if has_sent:
                     folders['Sent'] = folder_name
                 elif has_drafts:
@@ -205,7 +200,6 @@ def get_all_folders_with_names(imap):
                 elif has_all and not has_sent:
                     folders['Archive'] = folder_name
         
-        # If Sent not found by flag, try to find it by name
         if 'Sent' not in folders:
             for folder_name in folders.values():
                 if 'sent' in folder_name.lower() and 'important' not in folder_name.lower():
@@ -222,7 +216,6 @@ def get_folder_counts(imap, folder_mapping):
     """Get email counts for all folders"""
     folders = {}
     
-    # Get the folder names from the mapping
     sent_folder = folder_mapping.get('Sent', 'Sent Mail')
     drafts_folder = folder_mapping.get('Drafts', 'Drafts')
     starred_folder = folder_mapping.get('Starred', 'Starred')
@@ -230,8 +223,6 @@ def get_folder_counts(imap, folder_mapping):
     archive_folder = folder_mapping.get('Archive', 'All Mail')
     spam_folder = folder_mapping.get('Spam', 'Spam')
     trash_folder = folder_mapping.get('Trash', 'Trash')
-    
-    print(f"Sent folder from mapping: {sent_folder}")
     
     folder_names = {
         'INBOX': 'INBOX',
@@ -247,7 +238,6 @@ def get_folder_counts(imap, folder_mapping):
     for display_name, folder_path in folder_names.items():
         try:
             if folder_path:
-                # Use the select_folder function
                 selected = select_folder(imap, folder_path)
                 if selected:
                     status, messages = imap.search(None, "ALL")
@@ -267,13 +257,11 @@ def get_folder_counts(imap, folder_mapping):
 def fetch_emails_from_folder(imap, folder_path, limit=100):
     """Fetch emails from a specific folder path"""
     try:
-        # Use the select_folder function
         selected = select_folder(imap, folder_path)
         if not selected:
             print(f"Failed to select folder: {folder_path}")
             return []
         
-        # Search for all emails
         status, messages = imap.search(None, "ALL")
         
         if status != 'OK':
@@ -283,7 +271,6 @@ def fetch_emails_from_folder(imap, folder_path, limit=100):
         if not email_ids:
             return []
         
-        # Get emails
         if limit > 0 and len(email_ids) > limit:
             email_ids = email_ids[-limit:]
         email_ids.reverse()
@@ -305,21 +292,18 @@ def fetch_emails_from_folder(imap, folder_path, limit=100):
                         to_ = decode_email_header(msg.get("To"))
                         date = msg.get("Date", "")
                         
-                        # Parse date
                         try:
                             date_obj = parsedate_to_datetime(date)
                             date_formatted = date_obj.strftime("%b %d, %Y %I:%M %p")
                         except:
                             date_formatted = date
                         
-                        # Check if read/unread
                         status, flags = imap.fetch(email_id, '(FLAGS)')
                         is_read = False
                         if status == 'OK':
                             flags_str = flags[0].decode('utf-8') if flags else ''
                             is_read = '\\Seen' in flags_str
                         
-                        # Get email body as HTML
                         html_body, attachments = parse_email_body(msg)
                         preview = get_email_preview(msg)
                         
@@ -465,7 +449,6 @@ async def connect_email(
         if imap:
             session_id = datetime.now().strftime("%Y%m%d%H%M%S%f")
             
-            # Get folder mapping
             folder_mapping = get_all_folders_with_names(imap)
             
             imap_connections[session_id] = {
@@ -476,18 +459,14 @@ async def connect_email(
                 "connected_at": datetime.now().isoformat()
             }
             
-            # Clear old cache
             email_cache.clear()
             cache_timestamps.clear()
             
-            # Get folder counts
             counts = get_folder_counts(imap, folder_mapping)
             print(f"Folder counts: {counts}")
             
-            # Get initial emails from inbox
             inbox_emails = fetch_emails_from_folder(imap, "INBOX", 50)
             
-            # Cache the emails
             cache_key = f"{session_id}_INBOX"
             email_cache[cache_key] = inbox_emails
             cache_timestamps[cache_key] = time.time()
@@ -533,7 +512,6 @@ async def fetch_emails_endpoint(
         imap = conn["imap"]
         folder_mapping = conn.get("folder_mapping", {})
         
-        # Get the actual folder path
         if folder == "INBOX":
             folder_path = "INBOX"
         else:
@@ -541,7 +519,6 @@ async def fetch_emails_endpoint(
         
         print(f"Fetching folder: {folder} -> path: {folder_path}")
         
-        # Check if connection is still alive
         try:
             imap.noop()
         except:
@@ -556,7 +533,6 @@ async def fetch_emails_endpoint(
                     "counts": {}
                 }
         
-        # Check cache
         cache_key = f"{session_id}_{folder}"
         
         if not force_refresh and cache_key in email_cache and cache_key in cache_timestamps:
@@ -574,7 +550,6 @@ async def fetch_emails_endpoint(
                     "from_cache": True
                 }
         
-        # Fetch fresh emails
         if folder == "Sent":
             emails = fetch_emails_from_folder(imap, folder_path, 500)
         else:
@@ -584,7 +559,6 @@ async def fetch_emails_endpoint(
         
         print(f"Fetched {len(emails)} emails from {folder}")
         
-        # Update cache
         email_cache[cache_key] = emails
         cache_timestamps[cache_key] = time.time()
         
@@ -624,13 +598,11 @@ async def get_email_detail(
         imap = conn["imap"]
         folder_mapping = conn.get("folder_mapping", {})
         
-        # Get folder path
         if folder == "INBOX":
             folder_path = "INBOX"
         else:
             folder_path = folder_mapping.get(folder, folder)
         
-        # Check connection
         try:
             imap.noop()
         except:
@@ -643,7 +615,6 @@ async def get_email_detail(
                     "message": "Connection lost. Please reconnect."
                 }
         
-        # Select the folder
         selected = select_folder(imap, folder_path)
         if not selected:
             return {
@@ -651,7 +622,6 @@ async def get_email_detail(
                 "message": f"Failed to select folder"
             }
         
-        # Fetch the specific email
         status, msg_data = imap.fetch(email_id.encode(), '(RFC822)')
         if status != 'OK':
             return {
@@ -720,18 +690,7 @@ async def send_email(
             recipients = [email.strip() for email in recipientEmails.split(',') if email.strip()]
         
         if not recipients:
-            return HTMLResponse(content="""
-            <html>
-            <head><title>Error</title></head>
-            <body style="font-family: Arial; text-align: center; padding: 50px; background: #302b63;">
-                <div style="background: white; padding: 40px; border-radius: 20px; max-width: 500px; margin: auto;">
-                    <h1 style="color: #fc8181;">Error</h1>
-                    <p>No valid recipients provided</p>
-                    <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px;">Go Back</a>
-                </div>
-            </body>
-            </html>
-            """)
+            return HTMLResponse(content="""...""")
         
         msg = MIMEMultipart()
         msg['From'] = senderEmail
@@ -745,36 +704,11 @@ async def send_email(
                 if file.filename and file.filename.strip():
                     content = await file.read()
                     if len(content) > MAX_FILE_SIZE:
-                        return HTMLResponse(content=f"""
-                        <!DOCTYPE html>
-                        <html>
-                        <head><title>File Too Large</title></head>
-                        <body style="font-family: Arial; text-align: center; padding: 50px; background: #302b63;">
-                            <div style="background: white; padding: 40px; border-radius: 20px; max-width: 500px; margin: auto;">
-                                <h1 style="color: #fc8181;">File Too Large</h1>
-                                <p>File "<strong>{file.filename}</strong>" exceeds the 25MB limit.</p>
-                                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px;">Go Back</a>
-                            </div>
-                        </body>
-                        </html>
-                        """)
+                        return HTMLResponse(content=f"""...""")
                     
                     ext = os.path.splitext(file.filename)[1].lower()
                     if ext and ext not in ALLOWED_EXTENSIONS:
-                        return HTMLResponse(content=f"""
-                        <!DOCTYPE html>
-                        <html>
-                        <head><title>Unsupported File Type</title></head>
-                        <body style="font-family: Arial; text-align: center; padding: 50px; background: #302b63;">
-                            <div style="background: white; padding: 40px; border-radius: 20px; max-width: 500px; margin: auto;">
-                                <h1 style="color: #fc8181;">Unsupported File Type</h1>
-                                <p>File "<strong>{file.filename}</strong>" has an unsupported extension.</p>
-                                <p style="font-size: 14px; color: #666;">Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}</p>
-                                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px;">Go Back</a>
-                            </div>
-                        </body>
-                        </html>
-                        """)
+                        return HTMLResponse(content=f"""...""")
                     
                     part = MIMEBase('application', 'octet-stream')
                     part.set_payload(content)
@@ -790,70 +724,10 @@ async def send_email(
         
         save_to_csv(senderEmail, recipients, subject, attachment_names, "Success")
         
-        recipients_str = ", ".join(recipients)
-        attachments_info = f"<div class='detail-row'><strong>Attachments:</strong> {', '.join(attachment_names) if attachment_names else 'None'}</div>"
-        
-        return HTMLResponse(content=f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Email Sent</title>
-            <style>
-                body {{ font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0; }}
-                .container {{ background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }}
-                .success {{ color: #48bb78; }}
-                .btn {{ display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px; }}
-                .btn:hover {{ background: #5a67d8; }}
-                .details {{ background: #f7fafc; padding: 15px; border-radius: 10px; margin: 15px 0; text-align: left; }}
-                .detail-row {{ padding: 5px 0; border-bottom: 1px solid #e2e8f0; }}
-                .detail-row:last-child {{ border-bottom: none; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <h1 class="success">Email Sent Successfully</h1>
-                <p>Email sent to {len(recipients)} recipient(s)</p>
-                <div class="details">
-                    <div class="detail-row"><strong>From:</strong> {senderEmail}</div>
-                    <div class="detail-row"><strong>Subject:</strong> {subject}</div>
-                    <div class="detail-row"><strong>To:</strong> {recipients_str}</div>
-                    {attachments_info}
-                </div>
-                <a href="/" class="btn">Send Another Email</a>
-            </div>
-        </body>
-        </html>
-        """)
+        return HTMLResponse(content=f"""<html>...</html>""")
         
     except Exception as e:
-        try:
-            recipients = [email.strip() for email in recipientEmails.split(',') if email.strip()] if not (bulkMode and bulkEmailList) else [email.strip() for email in bulkEmailList.split(',') if email.strip()]
-            save_to_csv(senderEmail, recipients, subject, [], "Failed - " + str(e))
-        except:
-            pass
-            
-        return HTMLResponse(content=f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Email Failed</title>
-            <style>
-                body {{ font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; background: #302b63; margin: 0; }}
-                .container {{ background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }}
-                .error {{ color: #fc8181; }}
-                .btn {{ display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px; margin-top: 15px; }}
-                .btn:hover {{ background: #5a67d8; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <h1 class="error">Email Failed</h1>
-                <p>Error: {str(e)}</p>
-                <a href="/" class="btn">Try Again</a>
-            </div>
-        </body>
-        </html>
-        """)
+        return HTMLResponse(content=f"""<html>...</html>""")
 
 @app.post("/extract-emails")
 async def extract_emails_from_file(
@@ -918,22 +792,241 @@ async def download_csv():
     csv_file = "email_history.csv"
     
     if not os.path.exists(csv_file):
-        return HTMLResponse(content="""
-        <!DOCTYPE html>
-        <html>
-        <head><title>No History</title></head>
-        <body style="font-family: Arial; text-align: center; padding: 50px; background: #302b63;">
-            <div style="background: white; padding: 40px; border-radius: 20px; max-width: 500px; margin: auto;">
-                <h1 style="color: #fc8181;">No Email History Found</h1>
-                <p>Send some emails first to generate history.</p>
-                <a href="/" style="display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 10px;">Go Back</a>
-            </div>
-        </body>
-        </html>
-        """)
+        return HTMLResponse(content="""<html>...</html>""")
     
     return FileResponse(
         csv_file,
         media_type="text/csv",
         filename=f"email_history_{datetime.now().strftime('%Y%m%d')}.csv"
     )
+
+# ===== CSV Validation Endpoint =====
+@app.post("/validate-csv")
+async def validate_csv(file: UploadFile = File(...)):
+    """
+    Validate CSV file with required columns: email, f_name, l_name, company_name
+    Returns validation results including valid and invalid records
+    """
+    try:
+        content = await file.read()
+        if not content or len(content) == 0:
+            return {
+                "success": False,
+                "message": "Uploaded file is empty. Please select a file containing email data.",
+                "total_rows": 0,
+                "valid_count": 0,
+                "invalid_count": 0,
+                "valid_records": [],
+                "invalid_records": [],
+                "email_list": []
+            }
+        
+        csv_content = content.decode('utf-8', errors='ignore')
+        csv_reader = csv.reader(io.StringIO(csv_content))
+        rows = list(csv_reader)
+        
+        if not rows or len(rows) < 2:
+            return {
+                "success": False,
+                "message": "CSV file contains no data rows.",
+                "total_rows": 0,
+                "valid_count": 0,
+                "invalid_count": 0,
+                "valid_records": [],
+                "invalid_records": [],
+                "email_list": []
+            }
+        
+        headers = [h.strip().lower() for h in rows[0]]
+        required_fields = ['email', 'f_name', 'l_name', 'company_name']
+        
+        missing_headers = [f for f in required_fields if f not in headers]
+        if missing_headers:
+            return {
+                "success": False,
+                "message": f"CSV is missing required columns: {', '.join(missing_headers)}. Please ensure the CSV has: email, f_name, l_name, company_name.",
+                "total_rows": 0,
+                "valid_count": 0,
+                "invalid_count": 0,
+                "valid_records": [],
+                "invalid_records": [],
+                "email_list": []
+            }
+        
+        col_indices = {field: headers.index(field) for field in required_fields}
+        
+        valid_records = []
+        invalid_records = []
+        total_rows = len(rows) - 1
+        
+        for i, row in enumerate(rows[1:], start=2):
+            row_num = i
+            
+            email = row[col_indices['email']].strip() if len(row) > col_indices['email'] else ''
+            f_name = row[col_indices['f_name']].strip() if len(row) > col_indices['f_name'] else ''
+            l_name = row[col_indices['l_name']].strip() if len(row) > col_indices['l_name'] else ''
+            company_name = row[col_indices['company_name']].strip() if len(row) > col_indices['company_name'] else ''
+            
+            missing_fields = []
+            if not email:
+                missing_fields.append('Email')
+            if not f_name:
+                missing_fields.append('First Name')
+            if not l_name:
+                missing_fields.append('Last Name')
+            if not company_name:
+                missing_fields.append('Company Name')
+            
+            if email and not re.match(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', email):
+                missing_fields.append('Invalid Email Format')
+            
+            if missing_fields:
+                invalid_records.append({
+                    'row_number': row_num,
+                    'email': email,
+                    'missing_fields': missing_fields
+                })
+            else:
+                valid_records.append({
+                    'email': email,
+                    'f_name': f_name,
+                    'l_name': l_name,
+                    'company_name': company_name
+                })
+        
+        valid_count = len(valid_records)
+        invalid_count = len(invalid_records)
+        
+        if valid_count == 0:
+            message = "No valid records were found in the uploaded CSV."
+        elif invalid_count > 0:
+            message = f"Validation completed. {valid_count} valid records found. {invalid_count} invalid records skipped."
+        else:
+            message = "Validation completed successfully. All records are valid!"
+        
+        return {
+            "success": True,
+            "message": message,
+            "total_rows": total_rows,
+            "valid_count": valid_count,
+            "invalid_count": invalid_count,
+            "valid_records": valid_records,
+            "invalid_records": invalid_records,
+            "email_list": [r['email'] for r in valid_records]
+        }
+        
+    except Exception as e:
+        print(f"CSV Validation error: {e}")
+        return {
+            "success": False,
+            "message": f"Error validating CSV: {str(e)}",
+            "total_rows": 0,
+            "valid_count": 0,
+            "invalid_count": 0,
+            "valid_records": [],
+            "invalid_records": [],
+            "email_list": []
+        }
+
+# ===== Send Personalized Emails v3 (with dynamic mapping support) =====
+@app.post("/send-personalized-v3")
+async def send_personalized_emails_v3(request: Request):
+    """
+    Send personalized emails using validated CSV data with dynamic variable mapping
+    Each email gets personalized subject and body using the provided mappings
+    """
+    try:
+        data = await request.json()
+        
+        sender_email = data.get('sender_email', '')
+        app_password = data.get('app_password', '')
+        records = data.get('records', [])
+        mappings = data.get('mappings', {})
+        
+        if not sender_email or not app_password:
+            return {
+                "success": False,
+                "message": "Sender email and app password are required.",
+                "sent_count": 0,
+                "failed_count": 0,
+                "total_valid": len(records)
+            }
+        
+        if not records:
+            return {
+                "success": False,
+                "message": "No valid records to send.",
+                "sent_count": 0,
+                "failed_count": 0,
+                "total_valid": 0
+            }
+        
+        sent_count = 0
+        failed_count = 0
+        failed_emails = []
+        
+        try:
+            server = smtplib.SMTP("smtp.gmail.com", 587)
+            server.starttls()
+            server.login(sender_email, app_password)
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"Failed to authenticate: {str(e)}",
+                "sent_count": 0,
+                "failed_count": len(records),
+                "total_valid": len(records)
+            }
+        
+        for record in records:
+            try:
+                recipient_email = record.get('email', '')
+                
+                subject = record.get('personalized_subject', '')
+                body = record.get('personalized_body', '')
+                
+                if not recipient_email:
+                    failed_count += 1
+                    failed_emails.append(recipient_email)
+                    continue
+                
+                msg = MIMEMultipart()
+                msg['From'] = sender_email
+                msg['To'] = recipient_email
+                msg['Subject'] = subject
+                msg.attach(MIMEText(body, 'plain'))
+                
+                server.send_message(msg)
+                sent_count += 1
+                save_to_csv(sender_email, [recipient_email], subject, [], "Success (Personalized v3)")
+                
+            except Exception as e:
+                failed_count += 1
+                failed_emails.append(record.get('email', 'Unknown'))
+                save_to_csv(sender_email, [record.get('email', 'Unknown')], subject, [], f"Failed (Personalized v3): {str(e)}")
+                print(f"Error sending to {record.get('email')}: {e}")
+        
+        server.quit()
+        
+        return {
+            "success": True,
+            "message": f"Sent {sent_count} personalized emails. Failed: {failed_count}",
+            "sent_count": sent_count,
+            "failed_count": failed_count,
+            "total_valid": len(records),
+            "failed_emails": failed_emails
+        }
+        
+    except Exception as e:
+        print(f"Personalized send v3 error: {e}")
+        return {
+            "success": False,
+            "message": f"Error sending personalized emails: {str(e)}",
+            "sent_count": 0,
+            "failed_count": 0,
+            "total_valid": 0
+        }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -1208,6 +1208,7 @@
     input[type="email"],
     input[type="password"],
     input[type="text"],
+    input[type="number"],
     textarea {
       width: 100%;
       padding: 15px 20px;
@@ -1776,7 +1777,1488 @@
       background-clip: text;
     }
 
+    /* ===== CSV Validation Panel ===== */
+    .csv-validation-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .csv-validation-overlay.active {
+      display: flex;
+    }
+
+    .csv-validation-panel {
+      background: rgba(10, 6, 24, 0.95);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 40px;
+      padding: 40px 44px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 60px 200px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: cardFloat 4s ease-in-out infinite alternate;
+    }
+
+    .csv-validation-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .csv-validation-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .validation-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .validation-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+    }
+
+    .validation-header h2 i {
+      color: #ff6b35;
+      font-size: 28px;
+    }
+
+    .validation-header .close-validation {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 40px;
+      color: #8a9bbd;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .validation-header .close-validation:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .validation-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .validation-summary .summary-card {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 16px;
+      padding: 16px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      text-align: center;
+    }
+
+    .validation-summary .summary-card .number {
+      font-size: 32px;
+      font-weight: 800;
+      display: block;
+    }
+
+    .validation-summary .summary-card .label {
+      font-size: 13px;
+      color: #8a9bbd;
+      margin-top: 4px;
+    }
+
+    .validation-summary .summary-card.total .number {
+      color: #ffffff;
+    }
+
+    .validation-summary .summary-card.valid .number {
+      color: #48bb78;
+    }
+
+    .validation-summary .summary-card.invalid .number {
+      color: #fc8181;
+    }
+
+    .invalid-records-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .invalid-records-table th {
+      text-align: left;
+      padding: 10px 12px;
+      color: #8a9bbd;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .invalid-records-table td {
+      padding: 10px 12px;
+      color: #d0ddf0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .invalid-records-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .invalid-records-table .missing-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .invalid-records-table .missing-tag {
+      background: rgba(252, 129, 129, 0.12);
+      color: #fc8181;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      border: 1px solid rgba(252, 129, 129, 0.08);
+    }
+
+    .validation-actions {
+      display: flex;
+      gap: 16px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      justify-content: flex-end;
+    }
+
+    .validation-actions .btn-continue {
+      padding: 14px 40px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35);
+      border: none;
+      border-radius: 30px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .validation-actions .btn-continue:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255, 45, 85, 0.3);
+    }
+
+    .validation-actions .btn-continue:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .validation-actions .btn-cancel-validation {
+      padding: 14px 30px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 30px;
+      color: #8a9bbd;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .validation-actions .btn-cancel-validation:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .validation-status {
+      text-align: center;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .validation-status.success {
+      background: rgba(72, 187, 120, 0.08);
+      color: #48bb78;
+      border: 1px solid rgba(72, 187, 120, 0.10);
+    }
+
+    .validation-status.error {
+      background: rgba(252, 129, 129, 0.08);
+      color: #fc8181;
+      border: 1px solid rgba(252, 129, 129, 0.10);
+    }
+
+    .validation-status.info {
+      background: rgba(102, 126, 234, 0.08);
+      color: #667eea;
+      border: 1px solid rgba(102, 126, 234, 0.10);
+    }
+
+    .validation-status i {
+      margin-right: 8px;
+    }
+
+    /* ===== Email Template Personalization Panel ===== */
+    .template-panel-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .template-panel-overlay.active {
+      display: flex;
+    }
+
+    .template-panel {
+      background: rgba(10, 6, 24, 0.95);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 40px;
+      padding: 40px 44px;
+      max-width: 1200px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 60px 200px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: cardFloat 4s ease-in-out infinite alternate;
+    }
+
+    .template-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .template-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .template-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .template-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+    }
+
+    .template-header h2 i {
+      color: #ff6b35;
+      font-size: 28px;
+    }
+
+    .template-header .template-count {
+      font-size: 13px;
+      color: #8a9bbd;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 4px 16px;
+      border-radius: 40px;
+    }
+
+    .template-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .template-editor-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .template-editor-section .form-group {
+      margin-bottom: 0;
+    }
+
+    .template-editor-section label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e8edff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .template-editor-section label .placeholder-hint {
+      font-weight: 400;
+      font-size: 11px;
+      color: #6a7b9e;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 2px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .template-editor-section input[type="text"],
+    .template-editor-section textarea {
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(4, 2, 18, 0.35);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #ffffff;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .template-editor-section input[type="text"]:focus,
+    .template-editor-section textarea:focus {
+      outline: none;
+      border-color: #ff2d55;
+      background: rgba(8, 6, 25, 0.5);
+      box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .template-editor-section textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.8;
+    }
+
+    /* Template Preview Section */
+    .template-preview-section {
+      background: rgba(4, 2, 18, 0.25);
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .template-preview-section::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .template-preview-section::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .preview-header h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #b8c8e8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-header h3 i {
+      color: #ff6b35;
+      font-size: 18px;
+    }
+
+    .preview-header .preview-record-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-header .preview-record-selector select {
+      padding: 6px 12px;
+      background: rgba(4, 2, 18, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .preview-header .preview-record-selector select:focus {
+      outline: none;
+      border-color: #ff2d55;
+    }
+
+    .preview-record-data {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 20px;
+      font-size: 13px;
+    }
+
+    .preview-record-data .data-item {
+      display: flex;
+      gap: 8px;
+    }
+
+    .preview-record-data .data-item .data-label {
+      color: #6a7b9e;
+      font-weight: 500;
+    }
+
+    .preview-record-data .data-item .data-value {
+      color: #d0ddf0;
+      word-break: break-all;
+    }
+
+    .preview-subject-display {
+      background: rgba(255, 45, 85, 0.04);
+      border: 1px solid rgba(255, 45, 85, 0.06);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+
+    .preview-subject-display .preview-label {
+      font-size: 11px;
+      color: #6a7b9e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .preview-subject-display .preview-subject-text {
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .preview-body-display {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 120px;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.8;
+      color: #d0ddf0;
+    }
+
+    .template-actions {
+      display: flex;
+      gap: 16px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      justify-content: flex-end;
+    }
+
+    .template-actions .btn-send-emails {
+      padding: 16px 48px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35, #ffd93d);
+      background-size: 300% 300%;
+      border: none;
+      border-radius: 30px;
+      color: #0a0618;
+      font-weight: 800;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 40px rgba(255, 45, 85, 0.25);
+      animation: btnGrad 3.5s ease-in-out infinite alternate;
+    }
+
+    .template-actions .btn-send-emails:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 12px 56px rgba(255, 45, 85, 0.35);
+    }
+
+    .template-actions .btn-send-emails:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .template-actions .btn-back-validation {
+      padding: 14px 30px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 30px;
+      color: #8a9bbd;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .template-actions .btn-back-validation:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .placeholder-help {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 10px 16px;
+      background: rgba(102, 126, 234, 0.06);
+      border-radius: 12px;
+      border: 1px solid rgba(102, 126, 234, 0.08);
+      margin-top: 4px;
+    }
+
+    .placeholder-help .ph-tag {
+      font-size: 11px;
+      font-family: monospace;
+      background: rgba(102, 126, 234, 0.10);
+      color: #667eea;
+      padding: 2px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(102, 126, 234, 0.08);
+    }
+
+    /* ===== PROFESSIONAL VARIABLE MAPPING PANEL ===== */
+    .mapping-panel-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .mapping-panel-overlay.active {
+      display: flex;
+    }
+
+    .mapping-panel {
+      background: rgba(10, 6, 24, 0.95);
+      backdrop-filter: blur(48px) saturate(350%);
+      -webkit-backdrop-filter: blur(48px) saturate(350%);
+      border-radius: 40px;
+      padding: 40px 44px;
+      max-width: 1200px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 60px 200px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: cardFloat 4s ease-in-out infinite alternate;
+    }
+
+    .mapping-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .mapping-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 45, 85, 0.3);
+      border-radius: 10px;
+    }
+
+    .mapping-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .mapping-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+    }
+
+    .mapping-header h2 i {
+      color: #ff6b35;
+      font-size: 28px;
+    }
+
+    .mapping-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .mapping-stats .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #b0c1e0;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 6px 14px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .mapping-stats .stat-chip .num {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .mapping-stats .stat-chip .num.success {
+      color: #48bb78;
+    }
+
+    .mapping-stats .stat-chip .num.error {
+      color: #fc8181;
+    }
+
+    .mapping-stats .stat-chip .num.warning {
+      color: #f6ad55;
+    }
+
+    .mapping-status-badge {
+      font-size: 12px;
+      padding: 6px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mapping-status-badge.ready {
+      background: rgba(72, 187, 120, 0.12);
+      color: #48bb78;
+      border-color: rgba(72, 187, 120, 0.20);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .mapping-status-badge.incomplete {
+      background: rgba(252, 129, 129, 0.12);
+      color: #fc8181;
+      border-color: rgba(252, 129, 129, 0.20);
+    }
+
+    .mapping-status-badge.duplicate {
+      background: rgba(246, 173, 85, 0.12);
+      color: #f6ad55;
+      border-color: rgba(246, 173, 85, 0.20);
+    }
+
+    .mapping-error-msg {
+      background: rgba(252, 129, 129, 0.08);
+      border: 1px solid rgba(252, 129, 129, 0.12);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #fc8181;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .mapping-error-msg.show {
+      display: block;
+    }
+
+    .mapping-error-msg i {
+      margin-right: 8px;
+    }
+
+    .mapping-table-wrapper {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .mapping-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .mapping-table th {
+      text-align: left;
+      padding: 14px 18px;
+      color: #8a9bbd;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.02);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .mapping-table td {
+      padding: 12px 18px;
+      color: #d0ddf0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      vertical-align: middle;
+    }
+
+    .mapping-table tr {
+      transition: background 0.2s ease;
+    }
+
+    .mapping-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .mapping-table tr.duplicate td {
+      background: rgba(246, 173, 85, 0.04);
+    }
+
+    .mapping-table tr.mapped td {
+      background: rgba(72, 187, 120, 0.02);
+    }
+
+    .mapping-table tr.unmapped td {
+      background: rgba(252, 129, 129, 0.02);
+    }
+
+    .mapping-table .variable-name {
+      font-family: 'Courier New', monospace;
+      color: #ff6b35;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mapping-table .variable-name .var-brackets {
+      color: #ff6b35;
+      opacity: 0.7;
+    }
+
+    .mapping-table .variable-name .var-text {
+      color: #e8edff;
+    }
+
+    .mapping-table .variable-name .status-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      width: 20px;
+      text-align: center;
+    }
+
+    .mapping-table .variable-name .status-icon.mapped {
+      color: #48bb78;
+    }
+
+    .mapping-table .variable-name .status-icon.unmapped {
+      color: #fc8181;
+    }
+
+    .mapping-table .variable-name .status-icon.duplicate-icon {
+      color: #f6ad55;
+    }
+
+    .mapping-table .variable-name .status-icon.manual {
+      color: #63b3ed;
+    }
+
+    .mapping-select-wrapper {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .mapping-select-wrapper select {
+      width: 100%;
+      padding: 8px 36px 8px 14px;
+      background: rgba(4, 2, 18, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .mapping-select-wrapper select:focus {
+      outline: none;
+      border-color: #ff2d55;
+      background: rgba(8, 6, 25, 0.5);
+      box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.08);
+    }
+
+    .mapping-select-wrapper select option {
+      background: #1a1a2e;
+      color: #ffffff;
+      padding: 8px;
+    }
+
+    .mapping-select-wrapper select.mapped {
+      border-color: rgba(72, 187, 120, 0.3);
+    }
+
+    .mapping-select-wrapper select.unmapped {
+      border-color: rgba(252, 129, 129, 0.3);
+    }
+
+    .mapping-select-wrapper select.duplicate {
+      border-color: rgba(246, 173, 85, 0.3);
+    }
+
+    .mapping-select-wrapper select.manual {
+      border-color: rgba(99, 179, 237, 0.3);
+    }
+
+    .mapping-select-wrapper .select-arrow {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #6a7b9e;
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    .mapping-select-wrapper .suggestion-badge {
+      position: absolute;
+      right: 32px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 9px;
+      color: #48bb78;
+      background: rgba(72, 187, 120, 0.10);
+      padding: 1px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(72, 187, 120, 0.10);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .mapping-table .col-mapping {
+      min-width: 200px;
+    }
+
+    .mapping-table .col-status {
+      width: 130px;
+      text-align: left;
+    }
+
+    .mapping-status-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .mapping-status-text .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .mapping-status-text .status-dot.mapped {
+      background: #48bb78;
+      box-shadow: 0 0 8px rgba(72, 187, 120, 0.3);
+    }
+
+    .mapping-status-text .status-dot.unmapped {
+      background: #fc8181;
+      box-shadow: 0 0 8px rgba(252, 129, 129, 0.3);
+    }
+
+    .mapping-status-text .status-dot.duplicate {
+      background: #f6ad55;
+      box-shadow: 0 0 8px rgba(246, 173, 85, 0.3);
+    }
+
+    .mapping-status-text .status-dot.manual {
+      background: #63b3ed;
+      box-shadow: 0 0 8px rgba(99, 179, 237, 0.3);
+    }
+
+    .mapping-status-text.mapped {
+      color: #48bb78;
+    }
+
+    .mapping-status-text.unmapped {
+      color: #fc8181;
+    }
+
+    .mapping-status-text.duplicate-text {
+      color: #f6ad55;
+    }
+
+    .mapping-status-text.manual-text {
+      color: #63b3ed;
+    }
+
+    /* ===== RANDOM DELAY SECTION - SECONDS ONLY ===== */
+    .sending-delay-section {
+      background: rgba(4, 2, 18, 0.25);
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-top: 20px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .sending-delay-section .delay-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #b8c8e8;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .sending-delay-section .delay-header i {
+      color: #ff6b35;
+      font-size: 18px;
+    }
+
+    .delay-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .delay-group {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .delay-group label {
+      display: block;
+      font-size: 12px;
+      color: #8a9bbd;
+      font-weight: 500;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .delay-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(4, 2, 18, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 4px 14px;
+      transition: all 0.3s ease;
+    }
+
+    .delay-input-wrapper:focus-within {
+      border-color: #ff2d55;
+      box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.08);
+    }
+
+    .delay-input-wrapper input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 0;
+      color: #ffffff;
+      font-size: 15px;
+      font-family: inherit;
+      min-width: 80px;
+      outline: none;
+    }
+
+    .delay-input-wrapper input::-webkit-inner-spin-button,
+    .delay-input-wrapper input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .delay-input-wrapper input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .delay-input-wrapper .delay-unit-label {
+      color: #8a9bbd;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      padding-left: 4px;
+    }
+
+    .delay-hint {
+      font-size: 12px;
+      color: #8a9bbd;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .delay-hint i {
+      color: #ff6b35;
+      font-size: 14px;
+    }
+
+    .delay-validation-error {
+      color: #fc8181;
+      font-size: 12px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .delay-validation-error.show {
+      display: block;
+    }
+
+    /* ===== SENDING PROGRESS ===== */
+    .sending-progress {
+      background: rgba(4, 2, 18, 0.30);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-top: 16px;
+      border: 1px solid rgba(255, 45, 85, 0.08);
+      animation: slideIn 0.4s ease;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .progress-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e8edff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-title i {
+      color: #ff6b35;
+    }
+
+    .stop-sending-btn {
+      padding: 8px 20px;
+      background: rgba(252, 129, 129, 0.12);
+      border: 1px solid rgba(252, 129, 129, 0.20);
+      border-radius: 30px;
+      color: #fc8181;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stop-sending-btn:hover {
+      background: rgba(252, 129, 129, 0.20);
+      border-color: rgba(252, 129, 129, 0.30);
+    }
+
+    .stop-sending-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .progress-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 20px;
+      margin-bottom: 12px;
+    }
+
+    .progress-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #b0c1e0;
+      padding: 4px 0;
+    }
+
+    .progress-stat .stat-label {
+      color: #8a9bbd;
+    }
+
+    .progress-stat .stat-value {
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .progress-stat .stat-value.success {
+      color: #48bb78;
+    }
+
+    .progress-stat .stat-value.failed {
+      color: #fc8181;
+    }
+
+    .progress-stat .stat-value.highlight {
+      color: #ffd93d;
+      font-weight: 600;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff2d55, #ff6b35, #ffd93d);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .progress-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .progress-stats-grid .stat-item {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #a0b0d0;
+    }
+
+    .progress-stats-grid .stat-item .stat-value {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .progress-stats-grid .stat-item .stat-value.success {
+      color: #48bb78;
+    }
+
+    .progress-stats-grid .stat-item .stat-value.failed {
+      color: #fc8181;
+    }
+
+    .mapping-actions {
+      display: flex;
+      gap: 16px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .mapping-actions .btn-mapping-back {
+      padding: 14px 30px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 30px;
+      color: #8a9bbd;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .mapping-actions .btn-mapping-back:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .mapping-actions .btn-mapping-continue {
+      padding: 14px 40px;
+      background: linear-gradient(145deg, #ff2d55, #ff6b35);
+      border: none;
+      border-radius: 30px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mapping-actions .btn-mapping-continue:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255, 45, 85, 0.3);
+    }
+
+    .mapping-actions .btn-mapping-continue:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .mapping-actions .btn-auto-map {
+      padding: 14px 30px;
+      background: rgba(102, 126, 234, 0.08);
+      border: 1px solid rgba(102, 126, 234, 0.12);
+      border-radius: 30px;
+      color: #667eea;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .mapping-actions .btn-auto-map:hover {
+      background: rgba(102, 126, 234, 0.12);
+      border-color: rgba(102, 126, 234, 0.20);
+    }
+
     /* Responsive */
+    @media (max-width: 992px) {
+      .mapping-panel {
+        padding: 28px 24px;
+        border-radius: 32px;
+      }
+      .mapping-table {
+        font-size: 13px;
+      }
+      .mapping-table th,
+      .mapping-table td {
+        padding: 10px 14px;
+      }
+      .mapping-select-wrapper {
+        max-width: 100%;
+      }
+      .mapping-stats {
+        gap: 8px;
+      }
+      .mapping-stats .stat-chip {
+        font-size: 12px;
+        padding: 4px 10px;
+      }
+      .mapping-table .col-status {
+        width: 100px;
+      }
+      .delay-row {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .delay-group {
+        min-width: unset;
+        width: 100%;
+      }
+      .progress-details {
+        grid-template-columns: 1fr;
+      }
+      .progress-stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .progress-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .stop-sending-btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .mapping-panel {
+        padding: 20px 16px;
+        border-radius: 28px;
+      }
+      .mapping-header h2 {
+        font-size: 20px;
+      }
+      .mapping-table {
+        font-size: 12px;
+      }
+      .mapping-table th,
+      .mapping-table td {
+        padding: 8px 10px;
+      }
+      .mapping-table .col-status {
+        width: 80px;
+      }
+      .mapping-actions {
+        flex-direction: column;
+      }
+      .mapping-actions .btn-mapping-back,
+      .mapping-actions .btn-mapping-continue,
+      .mapping-actions .btn-auto-map {
+        width: 100%;
+        justify-content: center;
+      }
+      .mapping-stats {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .mapping-select-wrapper .suggestion-badge {
+        display: none;
+      }
+      .mapping-table .variable-name {
+        font-size: 12px;
+      }
+      .template-body {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .template-panel {
+        padding: 28px 24px;
+        border-radius: 32px;
+      }
+      .template-preview-section {
+        max-height: 400px;
+      }
+      .validation-summary {
+        grid-template-columns: 1fr;
+      }
+      .sending-delay-section {
+        padding: 14px 16px;
+      }
+      .sending-progress {
+        padding: 14px 16px;
+      }
+      .progress-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .progress-stats-grid .stat-item {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .mapping-panel {
+        padding: 14px 12px;
+        border-radius: 24px;
+      }
+      .mapping-header h2 {
+        font-size: 17px;
+      }
+      .mapping-table {
+        font-size: 11px;
+      }
+      .mapping-table th,
+      .mapping-table td {
+        padding: 6px 8px;
+      }
+      .mapping-table .variable-name {
+        font-size: 11px;
+      }
+      .mapping-select-wrapper select {
+        font-size: 11px;
+        padding: 6px 28px 6px 10px;
+      }
+      .mapping-stats .stat-chip {
+        font-size: 10px;
+        padding: 3px 8px;
+      }
+      .mapping-table .col-status {
+        width: 60px;
+      }
+      .mapping-status-text {
+        font-size: 11px;
+      }
+      .template-panel {
+        padding: 14px 12px;
+        border-radius: 24px;
+      }
+      .template-header h2 {
+        font-size: 17px;
+      }
+      .csv-validation-panel {
+        padding: 16px 14px;
+        border-radius: 24px;
+      }
+      .validation-header h2 {
+        font-size: 18px;
+      }
+      .sending-delay-section {
+        padding: 12px 14px;
+      }
+      .sending-progress {
+        padding: 12px 14px;
+      }
+      .progress-stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .delay-input-wrapper input {
+        font-size: 13px;
+        padding: 8px 0;
+      }
+      .delay-input-wrapper .delay-unit-label {
+        font-size: 12px;
+      }
+    }
+
     @media (max-width: 1500px) {
       .inbox-panel { width: 220px; min-width: 220px; }
       .browser-preview { width: 260px; min-width: 260px; }
@@ -2226,6 +3708,272 @@
 
   </div>
 
+  <!-- CSV Validation Panel -->
+  <div class="csv-validation-overlay" id="csvValidationOverlay">
+    <div class="csv-validation-panel">
+      <div class="validation-header">
+        <h2><i class="fas fa-file-csv"></i> CSV Validation</h2>
+        <button class="close-validation" id="closeValidationBtn"><i class="fas fa-times"></i> Close</button>
+      </div>
+
+      <div id="validationStatus" class="validation-status"></div>
+
+      <div class="validation-summary">
+        <div class="summary-card total">
+          <span class="number" id="validationTotal">0</span>
+          <div class="label">Total Rows</div>
+        </div>
+        <div class="summary-card valid">
+          <span class="number" id="validationValid">0</span>
+          <div class="label">Valid Records</div>
+        </div>
+        <div class="summary-card invalid">
+          <span class="number" id="validationInvalid">0</span>
+          <div class="label">Invalid Records</div>
+        </div>
+      </div>
+
+      <div id="invalidRecordsContainer" style="display: none;">
+        <h4 style="color: #fc8181; margin-bottom: 12px; font-size: 14px;">
+          <i class="fas fa-exclamation-triangle"></i> Invalid Records
+        </h4>
+        <div style="overflow-x: auto;">
+          <table class="invalid-records-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Email</th>
+                <th>Missing Field(s)</th>
+              </tr>
+            </thead>
+            <tbody id="invalidRecordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="validation-actions">
+        <button class="btn-cancel-validation" id="cancelValidationBtn"><i class="fas fa-times"></i> Cancel</button>
+        <button class="btn-continue" id="continueSendingBtn" disabled>
+          <i class="fas fa-pencil-alt"></i> Edit & Send
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Template Personalization Panel -->
+  <div class="template-panel-overlay" id="templatePanelOverlay">
+    <div class="template-panel">
+      <div class="template-header">
+        <h2><i class="fas fa-edit"></i> Email Template Personalization</h2>
+        <span class="template-count" id="templateCount">0 valid records</span>
+      </div>
+
+      <div class="template-body">
+        <!-- Left: Editor -->
+        <div class="template-editor-section">
+          <div class="form-group">
+            <label>
+              <i class="fas fa-heading"></i> Subject Template
+              <span class="placeholder-hint">Use {{placeholders}}</span>
+            </label>
+            <input type="text" id="subjectTemplate" 
+                   value="{{company_name}} Reaching out for AI Chatbots">
+          </div>
+
+          <div class="form-group">
+            <label>
+              <i class="fas fa-message"></i> Email Body Template
+              <span class="placeholder-hint">Use {{placeholders}}</span>
+            </label>
+            <textarea id="bodyTemplate" rows="8">Hi {{f_name}},
+
+Quick question: if someone gets into a car accident at 11pm and calls {{company_name}}, does it go to voicemail or does someone actually pick up?
+
+Thanks,</textarea>
+          </div>
+
+          <div class="placeholder-help">
+            <span style="color: #6a7b9e; font-size: 12px; font-weight: 500;">Available Placeholders:</span>
+            <span class="ph-tag">{{email}}</span>
+            <span class="ph-tag">{{f_name}}</span>
+            <span class="ph-tag">{{l_name}}</span>
+            <span class="ph-tag">{{company_name}}</span>
+          </div>
+        </div>
+
+        <!-- Right: Preview -->
+        <div class="template-preview-section">
+          <div class="preview-header">
+            <h3><i class="fas fa-eye"></i> Live Preview</h3>
+            <div class="preview-record-selector">
+              <span style="font-size: 12px; color: #6a7b9e;">Preview:</span>
+              <select id="previewRecordSelect"></select>
+            </div>
+          </div>
+
+          <div id="previewRecordData" class="preview-record-data">
+            <div class="data-item"><span class="data-label">First Name:</span><span class="data-value" id="previewFName">-</span></div>
+            <div class="data-item"><span class="data-label">Last Name:</span><span class="data-value" id="previewLName">-</span></div>
+            <div class="data-item"><span class="data-label">Company:</span><span class="data-value" id="previewCompany">-</span></div>
+            <div class="data-item"><span class="data-label">Email:</span><span class="data-value" id="previewEmailVal">-</span></div>
+          </div>
+
+          <div class="preview-subject-display">
+            <div class="preview-label">Subject Preview</div>
+            <div class="preview-subject-text" id="previewSubject">-</div>
+          </div>
+
+          <div class="preview-label" style="font-size: 11px; color: #6a7b9e; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 4px;">Body Preview</div>
+          <div class="preview-body-display" id="previewBody">-</div>
+        </div>
+      </div>
+
+      <div class="template-actions">
+        <button class="btn-back-validation" id="backToValidationBtn"><i class="fas fa-arrow-left"></i> Back to Validation</button>
+        <button class="btn-send-emails" id="openMappingBtn">
+          <i class="fas fa-code-branch"></i> Configure Mapping
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Professional Variable Mapping Panel -->
+  <div class="mapping-panel-overlay" id="mappingPanelOverlay">
+    <div class="mapping-panel">
+      <div class="mapping-header">
+        <h2><i class="fas fa-code-branch"></i> Variable Mapping</h2>
+        <div class="mapping-stats">
+          <span class="stat-chip">
+            <i class="fas fa-tag"></i> Detected: <span class="num" id="detectedCount">0</span>
+          </span>
+          <span class="stat-chip">
+            <i class="fas fa-check-circle" style="color: #48bb78;"></i> Mapped: <span class="num success" id="mappedCount">0</span>
+          </span>
+          <span class="stat-chip">
+            <i class="fas fa-exclamation-circle" style="color: #fc8181;"></i> Unmapped: <span class="num error" id="unmappedCount">0</span>
+          </span>
+          <span class="stat-chip">
+            <i class="fas fa-copy" style="color: #f6ad55;"></i> Duplicates: <span class="num warning" id="duplicateCount">0</span>
+          </span>
+          <span class="mapping-status-badge" id="mappingStatusBadge">Pending</span>
+        </div>
+      </div>
+
+      <div id="mappingError" class="mapping-error-msg">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="mappingErrorText"></span>
+      </div>
+
+      <div class="mapping-table-wrapper">
+        <table class="mapping-table">
+          <thead>
+            <tr>
+              <th style="width: 35%;">Template Variable</th>
+              <th style="width: 40%;">CSV Column</th>
+              <th style="width: 25%;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="mappingTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Random Delay Section - Seconds Only -->
+      <div class="sending-delay-section">
+        <div class="delay-header">
+          <i class="fas fa-clock"></i>
+          <span>Random Email Sending Delay (Seconds)</span>
+        </div>
+        
+        <div class="delay-row">
+          <div class="delay-group">
+            <label for="minDelayValue">Minimum Delay</label>
+            <div class="delay-input-wrapper">
+              <input type="number" id="minDelayValue" value="10" min="0" step="1">
+              <span class="delay-unit-label">seconds</span>
+            </div>
+          </div>
+          
+          <div class="delay-group">
+            <label for="maxDelayValue">Maximum Delay</label>
+            <div class="delay-input-wrapper">
+              <input type="number" id="maxDelayValue" value="60" min="0" step="1">
+              <span class="delay-unit-label">seconds</span>
+            </div>
+          </div>
+        </div>
+        
+        <div id="delayValidationError" class="delay-validation-error">
+          <i class="fas fa-exclamation-circle"></i>
+          <span id="delayErrorText">Minimum delay cannot be greater than maximum delay.</span>
+        </div>
+        
+        <div class="delay-hint">
+          <i class="fas fa-random"></i>
+          A random delay between the minimum and maximum values (in seconds) will be applied after each email.
+        </div>
+      </div>
+
+      <!-- Sending Progress Section -->
+      <div id="sendingProgress" class="sending-progress" style="display: none;">
+        <div class="progress-header">
+          <span class="progress-title"><i class="fas fa-spinner fa-spin"></i> Sending Emails...</span>
+          <button class="stop-sending-btn" id="stopSendingBtn">
+            <i class="fas fa-stop"></i> Stop Sending
+          </button>
+        </div>
+        <div class="progress-details">
+          <div class="progress-stat">
+            <span class="stat-label">📧 Progress:</span>
+            <span class="stat-value" id="progressEmails">0 / 0</span>
+          </div>
+          <div class="progress-stat">
+            <span class="stat-label">⏱️ Current Delay:</span>
+            <span class="stat-value highlight" id="progressCurrentDelay">--</span>
+          </div>
+          <div class="progress-stat">
+            <span class="stat-label">⏳ Countdown:</span>
+            <span class="stat-value highlight" id="progressCountdown">--</span>
+          </div>
+          <div class="progress-stat">
+            <span class="stat-label">📊 Status:</span>
+            <span class="stat-value" id="progressStatus">Preparing...</span>
+          </div>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+        </div>
+        <div class="progress-stats-grid">
+          <div class="stat-item">
+            <span>✅ Sent</span>
+            <span class="stat-value success" id="progressSent">0</span>
+          </div>
+          <div class="stat-item">
+            <span>⏳ Waiting</span>
+            <span class="stat-value" id="progressWaiting">0</span>
+          </div>
+          <div class="stat-item">
+            <span>❌ Failed</span>
+            <span class="stat-value failed" id="progressFailed">0</span>
+          </div>
+          <div class="stat-item">
+            <span>⏹️ Remaining</span>
+            <span class="stat-value" id="progressRemaining">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mapping-actions">
+        <button class="btn-auto-map" id="autoMapBtn"><i class="fas fa-magic"></i> Auto-Map</button>
+        <button class="btn-mapping-back" id="mappingBackBtn"><i class="fas fa-arrow-left"></i> Back to Template</button>
+        <button class="btn-mapping-continue" id="mappingContinueBtn" disabled>
+          <i class="fas fa-paper-plane"></i> Send Emails
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Background Canvas Script -->
   <script>
     (function() {
@@ -2475,7 +4223,7 @@
     })();
   </script>
 
-  <!-- Email Import Script -->
+  <!-- Main Application Script with Professional Mapping -->
   <script>
     (function() {
       const importInput = document.getElementById('importFileInput');
@@ -2483,8 +4231,153 @@
       const notification = document.getElementById('importNotification');
       const bulkEmailList = document.getElementById('bulkEmailList');
       
+      // Validation panel elements
+      const validationOverlay = document.getElementById('csvValidationOverlay');
+      const validationTotal = document.getElementById('validationTotal');
+      const validationValid = document.getElementById('validationValid');
+      const validationInvalid = document.getElementById('validationInvalid');
+      const invalidRecordsBody = document.getElementById('invalidRecordsBody');
+      const invalidRecordsContainer = document.getElementById('invalidRecordsContainer');
+      const validationStatus = document.getElementById('validationStatus');
+      const continueBtn = document.getElementById('continueSendingBtn');
+      const cancelValidationBtn = document.getElementById('cancelValidationBtn');
+      const closeValidationBtn = document.getElementById('closeValidationBtn');
+      
+      // Template panel elements
+      const templateOverlay = document.getElementById('templatePanelOverlay');
+      const subjectTemplate = document.getElementById('subjectTemplate');
+      const bodyTemplate = document.getElementById('bodyTemplate');
+      const previewRecordSelect = document.getElementById('previewRecordSelect');
+      const previewFName = document.getElementById('previewFName');
+      const previewLName = document.getElementById('previewLName');
+      const previewCompany = document.getElementById('previewCompany');
+      const previewEmailVal = document.getElementById('previewEmailVal');
+      const previewSubject = document.getElementById('previewSubject');
+      const previewBody = document.getElementById('previewBody');
+      const templateCount = document.getElementById('templateCount');
+      const openMappingBtn = document.getElementById('openMappingBtn');
+      const backToValidationBtn = document.getElementById('backToValidationBtn');
+      
+      // Mapping panel elements
+      const mappingOverlay = document.getElementById('mappingPanelOverlay');
+      const mappingTableBody = document.getElementById('mappingTableBody');
+      const mappingStatusBadge = document.getElementById('mappingStatusBadge');
+      const mappingError = document.getElementById('mappingError');
+      const mappingErrorText = document.getElementById('mappingErrorText');
+      const mappingBackBtn = document.getElementById('mappingBackBtn');
+      const mappingContinueBtn = document.getElementById('mappingContinueBtn');
+      const autoMapBtn = document.getElementById('autoMapBtn');
+      const detectedCount = document.getElementById('detectedCount');
+      const mappedCount = document.getElementById('mappedCount');
+      const unmappedCount = document.getElementById('unmappedCount');
+      const duplicateCount = document.getElementById('duplicateCount');
+      
+      // Delay elements - Seconds only
+      const minDelayValue = document.getElementById('minDelayValue');
+      const maxDelayValue = document.getElementById('maxDelayValue');
+      const delayValidationError = document.getElementById('delayValidationError');
+      const delayErrorText = document.getElementById('delayErrorText');
+      
+      // Progress elements
+      const sendingProgress = document.getElementById('sendingProgress');
+      const progressEmails = document.getElementById('progressEmails');
+      const progressStatus = document.getElementById('progressStatus');
+      const progressCountdown = document.getElementById('progressCountdown');
+      const progressCurrentDelay = document.getElementById('progressCurrentDelay');
+      const progressBarFill = document.getElementById('progressBarFill');
+      const progressSent = document.getElementById('progressSent');
+      const progressWaiting = document.getElementById('progressWaiting');
+      const progressFailed = document.getElementById('progressFailed');
+      const progressRemaining = document.getElementById('progressRemaining');
+      const stopSendingBtn = document.getElementById('stopSendingBtn');
+      
+      // Form elements
+      const senderEmailInput = document.getElementById('senderEmail');
+      const appPasswordInput = document.getElementById('appPassword');
+      
+      let validatedData = null;
+      let csvHeaders = [];
+      let detectedVariables = [];
+      let mappingSelections = {};
+      let manualOverrides = new Set();
+      let isMappingReady = false;
+      let isSending = false;
+      let shouldStopSending = false;
+      let currentSendTimeout = null;
+
       if (!importInput || !notification || !bulkEmailList) return;
       
+      // ===================================================================
+      // UTILITY FUNCTIONS
+      // ===================================================================
+
+      function normalizeString(str) {
+        if (!str) return '';
+        return str.toLowerCase()
+          .replace(/[_\-\s]+/g, '')
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function cleanVariableName(variable) {
+        return variable.replace(/[{}]/g, '').trim();
+      }
+
+      function levenshteinDistance(a, b) {
+        const matrix = [];
+        for (let i = 0; i <= a.length; i++) {
+          matrix[i] = [i];
+        }
+        for (let j = 0; j <= b.length; j++) {
+          matrix[0][j] = j;
+        }
+        for (let i = 1; i <= a.length; i++) {
+          for (let j = 1; j <= b.length; j++) {
+            const cost = a[i-1] === b[j-1] ? 0 : 1;
+            matrix[i][j] = Math.min(
+              matrix[i-1][j] + 1,
+              matrix[i][j-1] + 1,
+              matrix[i-1][j-1] + cost
+            );
+          }
+        }
+        return matrix[a.length][b.length];
+      }
+
+      function getSimilarityScore(str1, str2) {
+        const s1 = normalizeString(str1);
+        const s2 = normalizeString(str2);
+        if (s1 === s2) return 1.0;
+        if (s1.includes(s2) || s2.includes(s1)) return 0.9;
+        const maxLen = Math.max(s1.length, s2.length);
+        if (maxLen === 0) return 0;
+        const dist = levenshteinDistance(s1, s2);
+        return 1 - (dist / maxLen);
+      }
+
+      function findBestMatch(variable, headers) {
+        const clean = cleanVariableName(variable);
+        const normalizedClean = normalizeString(clean);
+        
+        for (const header of headers) {
+          if (normalizeString(header) === normalizedClean) {
+            return header;
+          }
+        }
+        
+        let bestScore = 0;
+        let bestMatch = null;
+        
+        for (const header of headers) {
+          const score = getSimilarityScore(clean, header);
+          if (score > bestScore) {
+            bestScore = score;
+            bestMatch = header;
+          }
+        }
+        
+        return bestScore >= 0.6 ? bestMatch : null;
+      }
+
       function showNotification(message, type) {
         notification.className = 'import-notification ' + type;
         notification.innerHTML = '<i class="fas ' + 
@@ -2498,57 +4391,997 @@
           notification.style.display = 'none';
         }, 8000);
       }
-      
-      function processFile(file) {
+
+      function formatDelayTime(ms) {
+        if (ms < 1000) return '0s';
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        
+        if (minutes > 0 && seconds > 0) {
+          return minutes + 'm ' + seconds + 's';
+        } else if (minutes > 0) {
+          return minutes + 'm ' + '0s';
+        } else {
+          return seconds + 's';
+        }
+      }
+
+      function formatDelayTimeLong(ms) {
+        if (ms < 1000) return '0 seconds';
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        
+        let parts = [];
+        if (minutes > 0) {
+          parts.push(minutes + ' minute' + (minutes > 1 ? 's' : ''));
+        }
+        if (seconds > 0) {
+          parts.push(seconds + ' second' + (seconds > 1 ? 's' : ''));
+        }
+        return parts.join(' ') || '0 seconds';
+      }
+
+      function getDelayInMs(value) {
+        // Value is in seconds, convert to milliseconds
+        if (!value || value < 0) return 0;
+        return value * 1000;
+      }
+
+      function validateDelayInputs() {
+        const minVal = parseFloat(minDelayValue.value) || 0;
+        const maxVal = parseFloat(maxDelayValue.value) || 0;
+        
+        if (minVal < 0 || maxVal < 0) {
+          delayErrorText.textContent = 'Negative values are not allowed.';
+          delayValidationError.classList.add('show');
+          return false;
+        }
+        
+        if (minVal > maxVal) {
+          delayErrorText.textContent = 'Minimum delay cannot be greater than maximum delay.';
+          delayValidationError.classList.add('show');
+          return false;
+        }
+        
+        delayValidationError.classList.remove('show');
+        return true;
+      }
+
+      function getRandomDelay() {
+        const minVal = parseFloat(minDelayValue.value) || 0;
+        const maxVal = parseFloat(maxDelayValue.value) || 0;
+        
+        const minMs = getDelayInMs(minVal);
+        const maxMs = getDelayInMs(maxVal);
+        
+        if (minMs >= maxMs) {
+          return minMs;
+        }
+        
+        // Generate random delay between min and max (in milliseconds)
+        return Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
+      }
+
+      // ===================================================================
+      // DETECTION FUNCTIONS
+      // ===================================================================
+
+      function detectVariablesFromTemplates() {
+        if (!subjectTemplate || !bodyTemplate) return [];
+        const subjectText = subjectTemplate.value || '';
+        const bodyText = bodyTemplate.value || '';
+        const combined = subjectText + ' ' + bodyText;
+        
+        const regex = /{{([^}]+)}}/g;
+        const matches = [];
+        let match;
+        while ((match = regex.exec(combined)) !== null) {
+          matches.push(match[0]);
+        }
+        
+        const unique = [];
+        const seen = new Set();
+        for (const m of matches) {
+          if (!seen.has(m)) {
+            seen.add(m);
+            unique.push(m);
+          }
+        }
+        return unique;
+      }
+
+      function detectCSVHeaders() {
+        if (!validatedData || !validatedData.valid_records || validatedData.valid_records.length === 0) {
+          return [];
+        }
+        const firstRecord = validatedData.valid_records[0];
+        return Object.keys(firstRecord);
+      }
+
+      function findDuplicateMappings() {
+        const columnUsage = {};
+        const duplicates = new Set();
+        
+        for (const [variable, column] of Object.entries(mappingSelections)) {
+          if (column && column !== '') {
+            if (columnUsage[column]) {
+              duplicates.add(column);
+              duplicates.add(columnUsage[column]);
+            } else {
+              columnUsage[column] = variable;
+            }
+          }
+        }
+        return duplicates;
+      }
+
+      // ===================================================================
+      // RENDER MAPPING TABLE
+      // ===================================================================
+
+      function renderMappingTable() {
+        csvHeaders = detectCSVHeaders();
+        detectedVariables = detectVariablesFromTemplates();
+        mappingSelections = {};
+        manualOverrides = new Set();
+        
+        if (detectedVariables.length === 0) {
+          mappingTableBody.innerHTML = `
+            <tr>
+              <td colspan="3" style="text-align: center; color: #6a7b9e; padding: 40px;">
+                <i class="fas fa-info-circle" style="font-size: 32px; display: block; margin-bottom: 12px;"></i>
+                No variables detected in the templates.<br>
+                Add placeholders like <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{{email}}</code> or <code style="background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">{{f_name}}</code>.
+              </td>
+            </tr>
+          `;
+          updateMappingStatus();
+          return;
+        }
+        
+        let html = '';
+        
+        detectedVariables.forEach(variable => {
+          const cleanVar = cleanVariableName(variable);
+          const suggested = findBestMatch(variable, csvHeaders);
+          
+          let options = '<option value="">-- Select CSV Column --</option>';
+          for (const header of csvHeaders) {
+            const selected = (suggested === header) ? 'selected' : '';
+            options += `<option value="${header}" ${selected}>${header}</option>`;
+          }
+          
+          if (suggested) {
+            mappingSelections[variable] = suggested;
+          }
+          
+          const suggestionText = suggested ? 
+            `<span class="suggestion-badge">Suggested: ${suggested}</span>` : '';
+          const hasMapping = !!suggested;
+          
+          html += `
+            <tr data-variable="${variable}" class="${hasMapping ? 'mapped' : 'unmapped'}">
+              <td>
+                <div class="variable-name">
+                  <span class="status-icon ${hasMapping ? 'mapped' : 'unmapped'}">
+                    <i class="fas ${hasMapping ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                  </span>
+                  <span class="var-brackets">{{</span>
+                  <span class="var-text">${cleanVar}</span>
+                  <span class="var-brackets">}}</span>
+                </div>
+              </td>
+              <td class="col-mapping">
+                <div class="mapping-select-wrapper">
+                  <select class="mapping-select ${hasMapping ? 'mapped' : 'unmapped'}" data-variable="${variable}">
+                    ${options}
+                  </select>
+                  <span class="select-arrow"><i class="fas fa-chevron-down"></i></span>
+                  ${suggestionText}
+                </div>
+              </td>
+              <td class="col-status">
+                <span class="mapping-status-text ${hasMapping ? 'mapped' : 'unmapped'}">
+                  <span class="status-dot ${hasMapping ? 'mapped' : 'unmapped'}"></span>
+                  ${hasMapping ? 'Mapped' : 'Unmapped'}
+                </span>
+              </td>
+            </tr>
+          `;
+        });
+        
+        mappingTableBody.innerHTML = html;
+        
+        document.querySelectorAll('.mapping-select').forEach(select => {
+          select.addEventListener('change', function() {
+            const variable = this.dataset.variable;
+            const previousValue = mappingSelections[variable];
+            const newValue = this.value;
+            
+            mappingSelections[variable] = newValue;
+            
+            if (previousValue !== newValue) {
+              manualOverrides.add(variable);
+            }
+            
+            if (templateOverlay.classList.contains('active')) {
+              updatePreviewWithMappings();
+            }
+            
+            updateMappingStatus();
+          });
+        });
+        
+        updateMappingStatus();
+      }
+
+      // ===================================================================
+      // UPDATE MAPPING STATUS
+      // ===================================================================
+
+      function updateMappingStatus() {
+        const total = detectedVariables.length;
+        let mapped = 0;
+        let unmapped = 0;
+        
+        for (const variable of detectedVariables) {
+          const selected = mappingSelections[variable] || '';
+          if (selected && selected !== '') {
+            mapped++;
+          } else {
+            unmapped++;
+          }
+        }
+        
+        const duplicates = findDuplicateMappings();
+        const dupCount = duplicates.size;
+        
+        detectedCount.textContent = total;
+        mappedCount.textContent = mapped;
+        unmappedCount.textContent = unmapped;
+        duplicateCount.textContent = dupCount;
+        
+        if (unmapped > 0) {
+          mappingStatusBadge.textContent = '⚠ Incomplete';
+          mappingStatusBadge.className = 'mapping-status-badge incomplete';
+          mappingContinueBtn.disabled = true;
+          mappingErrorText.textContent = 'The following variables are not mapped. Please complete the mapping before sending emails.';
+          mappingError.classList.add('show');
+          isMappingReady = false;
+        } else if (dupCount > 0) {
+          mappingStatusBadge.textContent = '⚠ Duplicate Mappings';
+          mappingStatusBadge.className = 'mapping-status-badge duplicate';
+          mappingContinueBtn.disabled = true;
+          mappingErrorText.textContent = 'Duplicate mappings detected for columns: ' + Array.from(duplicates).join(', ') + '. Please resolve conflicts.';
+          mappingError.classList.add('show');
+          isMappingReady = false;
+        } else {
+          mappingStatusBadge.textContent = '✅ Ready to Send';
+          mappingStatusBadge.className = 'mapping-status-badge ready';
+          mappingContinueBtn.disabled = false;
+          mappingError.classList.remove('show');
+          isMappingReady = true;
+        }
+        
+        updateTableRowStatus();
+      }
+
+      function updateTableRowStatus() {
+        const rows = mappingTableBody.querySelectorAll('tr');
+        const duplicates = findDuplicateMappings();
+        
+        rows.forEach(row => {
+          const variable = row.dataset.variable;
+          if (!variable) return;
+          
+          const selected = mappingSelections[variable] || '';
+          const statusIcon = row.querySelector('.status-icon');
+          const statusText = row.querySelector('.mapping-status-text');
+          const selectEl = row.querySelector('.mapping-select');
+          const isManual = manualOverrides.has(variable);
+          const isDuplicate = selected && duplicates.has(selected);
+          
+          if (selectEl) {
+            selectEl.className = 'mapping-select';
+            if (selected && selected !== '') {
+              if (isDuplicate) {
+                selectEl.classList.add('duplicate');
+              } else if (isManual) {
+                selectEl.classList.add('manual');
+              } else {
+                selectEl.classList.add('mapped');
+              }
+            } else {
+              selectEl.classList.add('unmapped');
+            }
+          }
+          
+          row.className = '';
+          if (selected && selected !== '') {
+            if (isDuplicate) {
+              row.classList.add('duplicate');
+            } else if (isManual) {
+              row.classList.add('mapped');
+            } else {
+              row.classList.add('mapped');
+            }
+          } else {
+            row.classList.add('unmapped');
+          }
+          
+          if (statusIcon) {
+            if (selected && selected !== '') {
+              if (isDuplicate) {
+                statusIcon.className = 'status-icon duplicate-icon';
+                statusIcon.innerHTML = '<i class="fas fa-copy"></i>';
+              } else if (isManual) {
+                statusIcon.className = 'status-icon manual';
+                statusIcon.innerHTML = '<i class="fas fa-pencil-alt"></i>';
+              } else {
+                statusIcon.className = 'status-icon mapped';
+                statusIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+              }
+            } else {
+              statusIcon.className = 'status-icon unmapped';
+              statusIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
+            }
+          }
+          
+          if (statusText) {
+            if (selected && selected !== '') {
+              if (isDuplicate) {
+                statusText.className = 'mapping-status-text duplicate-text';
+                statusText.innerHTML = '<span class="status-dot duplicate"></span> Duplicate';
+              } else if (isManual) {
+                statusText.className = 'mapping-status-text manual-text';
+                statusText.innerHTML = '<span class="status-dot manual"></span> Manual';
+              } else {
+                statusText.className = 'mapping-status-text mapped';
+                statusText.innerHTML = '<span class="status-dot mapped"></span> Mapped';
+              }
+            } else {
+              statusText.className = 'mapping-status-text unmapped';
+              statusText.innerHTML = '<span class="status-dot unmapped"></span> Unmapped';
+            }
+          }
+        });
+      }
+
+      // ===================================================================
+      // AUTO-MAP
+      // ===================================================================
+
+      function autoMapAll() {
+        const selects = document.querySelectorAll('.mapping-select');
+        let changed = false;
+        
+        selects.forEach(select => {
+          const variable = select.dataset.variable;
+          const currentValue = mappingSelections[variable] || '';
+          const bestMatch = findBestMatch(variable, csvHeaders);
+          
+          if (bestMatch && bestMatch !== currentValue) {
+            select.value = bestMatch;
+            mappingSelections[variable] = bestMatch;
+            manualOverrides.delete(variable);
+            changed = true;
+          }
+        });
+        
+        if (changed) {
+          renderMappingTable();
+        } else {
+          updateMappingStatus();
+        }
+        
+        if (templateOverlay.classList.contains('active')) {
+          updatePreviewWithMappings();
+        }
+      }
+
+      // ===================================================================
+      // PREVIEW WITH MAPPINGS
+      // ===================================================================
+
+      function replacePlaceholdersWithMapping(text, record) {
+        let result = text;
+        const selects = document.querySelectorAll('.mapping-select');
+        
+        selects.forEach(select => {
+          const variable = select.dataset.variable;
+          const column = select.value;
+          if (column && record[column] !== undefined && record[column] !== null) {
+            const value = String(record[column]);
+            result = result.split(variable).join(value);
+          }
+        });
+        
+        return result;
+      }
+
+      function updatePreviewWithMappings() {
+        const records = validatedData?.valid_records || [];
+        if (records.length === 0) {
+          previewFName.textContent = '-';
+          previewLName.textContent = '-';
+          previewCompany.textContent = '-';
+          previewEmailVal.textContent = '-';
+          previewSubject.textContent = '-';
+          previewBody.textContent = '-';
+          return;
+        }
+        
+        const index = Math.min(parseInt(previewRecordSelect.value) || 0, records.length - 1);
+        const record = records[index];
+        
+        previewFName.textContent = record.f_name || '-';
+        previewLName.textContent = record.l_name || '-';
+        previewCompany.textContent = record.company_name || '-';
+        previewEmailVal.textContent = record.email || '-';
+        
+        const subject = replacePlaceholdersWithMapping(subjectTemplate.value, record);
+        const body = replacePlaceholdersWithMapping(bodyTemplate.value, record);
+        
+        previewSubject.textContent = subject || '-';
+        previewBody.textContent = body || '-';
+      }
+
+      function populatePreviewSelector() {
+        const records = validatedData?.valid_records || [];
+        previewRecordSelect.innerHTML = '';
+        records.forEach((record, index) => {
+          const option = document.createElement('option');
+          option.value = index;
+          option.textContent = index + 1 + '. ' + (record.email || 'No email');
+          previewRecordSelect.appendChild(option);
+        });
+        if (records.length > 0) {
+          previewRecordSelect.value = 0;
+        }
+        updatePreviewWithMappings();
+      }
+
+      // ===================================================================
+      // PANEL MANAGEMENT
+      // ===================================================================
+
+      function showMappingPanel() {
+        renderMappingTable();
+        mappingOverlay.classList.add('active');
+      }
+
+      function closeMappingPanel() {
+        mappingOverlay.classList.remove('active');
+      }
+
+      function showTemplatePanel() {
+        const records = validatedData?.valid_records || [];
+        templateCount.textContent = records.length + ' valid records';
+        populatePreviewSelector();
+        templateOverlay.classList.add('active');
+      }
+
+      function closeTemplatePanel() {
+        templateOverlay.classList.remove('active');
+      }
+
+      function showValidationPanel(data) {
+        validatedData = data;
+        
+        validationTotal.textContent = data.total_rows || 0;
+        validationValid.textContent = data.valid_count || 0;
+        validationInvalid.textContent = data.invalid_count || 0;
+        
+        if (data.invalid_records && data.invalid_records.length > 0) {
+          invalidRecordsContainer.style.display = 'block';
+          invalidRecordsBody.innerHTML = '';
+          data.invalid_records.forEach(record => {
+            const row = document.createElement('tr');
+            const missingFields = record.missing_fields || [];
+            row.innerHTML = `
+              <td>${record.row_number}</td>
+              <td>${record.email || 'N/A'}</td>
+              <td>
+                <div class="missing-fields">
+                  ${missingFields.map(field => 
+                    '<span class="missing-tag">' + field + '</span>'
+                  ).join('')}
+                </div>
+              </td>
+            `;
+            invalidRecordsBody.appendChild(row);
+          });
+        } else {
+          invalidRecordsContainer.style.display = 'none';
+        }
+        
+        if (data.valid_count === 0) {
+          validationStatus.className = 'validation-status error';
+          validationStatus.innerHTML = '<i class="fas fa-exclamation-circle"></i> No valid records were found in the uploaded CSV.';
+          continueBtn.disabled = true;
+        } else if (data.invalid_count > 0) {
+          validationStatus.className = 'validation-status info';
+          validationStatus.innerHTML = '<i class="fas fa-info-circle"></i> Validation completed. ' + data.valid_count + ' valid records found. ' + data.invalid_count + ' invalid records skipped.';
+          continueBtn.disabled = false;
+        } else {
+          validationStatus.className = 'validation-status success';
+          validationStatus.innerHTML = '<i class="fas fa-check-circle"></i> Validation completed successfully. All records are valid!';
+          continueBtn.disabled = false;
+        }
+        
+        validationOverlay.classList.add('active');
+      }
+
+      function closeValidationPanel() {
+        validationOverlay.classList.remove('active');
+      }
+
+      // ===================================================================
+      // PROCESS CSV
+      // ===================================================================
+
+      function processCSVFile(file) {
         const formData = new FormData();
         formData.append('file', file);
         
-        showNotification('Processing file...', 'info');
+        showNotification('Validating CSV file...', 'info');
         
-        fetch('/extract-emails', {
+        fetch('/validate-csv', {
           method: 'POST',
           body: formData
         })
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            if (data.emails && data.emails.length > 0) {
-              bulkEmailList.value = data.emails.join(', ');
-              showNotification(data.message + ' ' + data.count + ' email addresses extracted.', 'success');
-            } else {
-              showNotification('No valid email addresses found in the uploaded file.', 'error');
+            if (data.valid_records && data.valid_records.length > 0) {
+              csvHeaders = Object.keys(data.valid_records[0]);
             }
+            showValidationPanel(data);
+            showNotification(data.message, 'success');
           } else {
             showNotification(data.message, 'error');
           }
         })
         .catch(error => {
-          showNotification('Unable to process the uploaded file. Please upload a valid supported file.', 'error');
+          showNotification('Error validating CSV: ' + error.message, 'error');
         });
       }
-      
+
+      // ===================================================================
+      // SEND EMAILS WITH RANDOM DELAY (SECONDS ONLY)
+      // ===================================================================
+
+      function updateProgressUI(current, total, sent, failed, waiting, remaining, status, currentDelay, countdown) {
+        const percent = total > 0 ? Math.min(Math.round((current / total) * 100), 100) : 0;
+        
+        progressEmails.textContent = current + ' / ' + total;
+        progressStatus.textContent = status || 'Processing...';
+        progressCurrentDelay.textContent = currentDelay || '--';
+        progressCountdown.textContent = countdown || '--';
+        progressBarFill.style.width = percent + '%';
+        progressSent.textContent = sent;
+        progressWaiting.textContent = waiting;
+        progressFailed.textContent = failed;
+        progressRemaining.textContent = remaining;
+      }
+
+      async function sendEmailsWithRandomDelay(records, senderEmail, appPassword, mappings) {
+        const total = records.length;
+        let sent = 0;
+        let failed = 0;
+        let current = 0;
+        let isCancelled = false;
+        
+        // Show progress UI
+        sendingProgress.style.display = 'block';
+        stopSendingBtn.disabled = false;
+        isSending = true;
+        shouldStopSending = false;
+        
+        updateProgressUI(0, total, 0, 0, total, total, 'Starting...', '--', '--');
+        
+        // Update browser preview
+        if (window.browserPreview) {
+          const recipients = records.map(r => r.email);
+          window.browserPreview.start(recipients);
+        }
+        
+        for (let i = 0; i < records.length; i++) {
+          // Check if stop was requested
+          if (shouldStopSending) {
+            isCancelled = true;
+            updateProgressUI(
+              current, total, sent, failed, 
+              total - current, 
+              total - current,
+              '⏹️ Cancelled by user', 
+              '--', '--'
+            );
+            progressStatus.textContent = '⏹️ Cancelled by user';
+            break;
+          }
+          
+          const record = records[i];
+          current = i + 1;
+          const remaining = total - current;
+          const waiting = remaining;
+          
+          // Update status
+          updateProgressUI(
+            current, total, sent, failed, 
+            waiting, 
+            remaining,
+            'Sending email ' + current + ' of ' + total + '...', 
+            '--', '--'
+          );
+          
+          try {
+            // Send the email via backend
+            const sendData = {
+              sender_email: senderEmail,
+              app_password: appPassword,
+              records: [record],
+              mappings: mappings,
+              total_valid: 1,
+              total_invalid: 0
+            };
+            
+            const response = await fetch('/send-personalized-v3', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(sendData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success && result.sent_count > 0) {
+              sent++;
+              progressStatus.textContent = '✅ Email ' + current + ' of ' + total + ' sent successfully';
+            } else {
+              failed++;
+              progressStatus.textContent = '❌ Email ' + current + ' of ' + total + ' failed';
+            }
+            
+          } catch (error) {
+            failed++;
+            progressStatus.textContent = '❌ Email ' + current + ' of ' + total + ' failed: ' + error.message;
+          }
+          
+          // If this is the last email or cancelled, don't wait
+          if (i === records.length - 1 || shouldStopSending) {
+            break;
+          }
+          
+          // Generate random delay in seconds
+          const delayMs = getRandomDelay();
+          
+          if (delayMs > 0) {
+            const delayFormatted = formatDelayTimeLong(delayMs);
+            
+            updateProgressUI(
+              current, total, sent, failed, 
+              remaining, 
+              remaining,
+              '⏳ Waiting ' + delayFormatted + ' before next email...',
+              delayFormatted,
+              formatDelayTime(delayMs)
+            );
+            
+            // Countdown timer
+            const startTime = Date.now();
+            const endTime = startTime + delayMs;
+            
+            while (Date.now() < endTime) {
+              if (shouldStopSending) {
+                break;
+              }
+              const remainingTime = endTime - Date.now();
+              progressCountdown.textContent = formatDelayTime(remainingTime);
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            if (shouldStopSending) {
+              break;
+            }
+          } else {
+            // No delay, update status
+            updateProgressUI(
+              current, total, sent, failed, 
+              remaining, 
+              remaining,
+              'No delay, sending next email...',
+              'No delay',
+              '--'
+            );
+          }
+        }
+        
+        // Final update
+        if (!isCancelled) {
+          const finalStatus = failed === 0 ? '✅ All emails sent successfully!' : 
+                              sent > 0 ? '⚠️ ' + sent + ' sent, ' + failed + ' failed' : 
+                              '❌ All emails failed';
+          updateProgressUI(
+            total, total, sent, failed, 0, 0,
+            finalStatus,
+            '--', '--'
+          );
+          progressStatus.textContent = finalStatus;
+        }
+        
+        // Clean up
+        isSending = false;
+        stopSendingBtn.disabled = true;
+        stopSendingBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Sending';
+        
+        // Update browser preview
+        if (window.browserPreview) {
+          window.browserPreview.updateStats(sent, failed, 0, 'Completed');
+          window.browserPreview.updateProgress(100, 100, 'Complete!');
+        }
+        
+        // Show notification
+        if (isCancelled) {
+          showNotification('⏹️ Sending cancelled by user.', 'info');
+        } else if (failed === 0) {
+          showNotification('✅ All ' + sent + ' emails sent successfully!', 'success');
+        } else {
+          showNotification('⚠️ ' + sent + ' sent, ' + failed + ' failed.', 'error');
+        }
+        
+        return { sent, failed, cancelled: isCancelled };
+      }
+
+      // ===================================================================
+      // STOP SENDING
+      // ===================================================================
+
+      function stopSending() {
+        if (isSending) {
+          shouldStopSending = true;
+          stopSendingBtn.disabled = true;
+          stopSendingBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Stopping...';
+          progressStatus.textContent = '⏹️ Stopping after current email...';
+        }
+      }
+
+      // ===================================================================
+      // DELAY INPUT VALIDATION
+      // ===================================================================
+
+      function setupDelayValidation() {
+        const inputs = [minDelayValue, maxDelayValue];
+        inputs.forEach(input => {
+          input.addEventListener('change', validateDelayInputs);
+          input.addEventListener('input', validateDelayInputs);
+        });
+      }
+
+      // ===================================================================
+      // EVENT LISTENERS
+      // ===================================================================
+
+      continueBtn.addEventListener('click', function() {
+        if (!validatedData || validatedData.valid_count === 0) {
+          alert('No valid records to send.');
+          return;
+        }
+        closeValidationPanel();
+        showTemplatePanel();
+      });
+
+      backToValidationBtn.addEventListener('click', function() {
+        closeTemplatePanel();
+        showValidationPanel(validatedData);
+      });
+
+      openMappingBtn.addEventListener('click', function() {
+        closeTemplatePanel();
+        showMappingPanel();
+      });
+
+      mappingBackBtn.addEventListener('click', function() {
+        closeMappingPanel();
+        showTemplatePanel();
+      });
+
+      autoMapBtn.addEventListener('click', autoMapAll);
+
+      stopSendingBtn.addEventListener('click', stopSending);
+
+      cancelValidationBtn.addEventListener('click', closeValidationPanel);
+      closeValidationBtn.addEventListener('click', closeValidationPanel);
+
+      validationOverlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeValidationPanel();
+        }
+      });
+
+      templateOverlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeTemplatePanel();
+        }
+      });
+
+      mappingOverlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeMappingPanel();
+        }
+      });
+
+      subjectTemplate.addEventListener('input', function() {
+        if (templateOverlay.classList.contains('active')) {
+          updatePreviewWithMappings();
+        }
+      });
+
+      bodyTemplate.addEventListener('input', function() {
+        if (templateOverlay.classList.contains('active')) {
+          updatePreviewWithMappings();
+        }
+      });
+
+      previewRecordSelect.addEventListener('change', function() {
+        if (templateOverlay.classList.contains('active')) {
+          updatePreviewWithMappings();
+        }
+      });
+
+      // Setup delay validation
+      setupDelayValidation();
+
+      // ===================================================================
+      // SEND EMAILS WITH RANDOM DELAY (SECONDS ONLY)
+      // ===================================================================
+
+      mappingContinueBtn.addEventListener('click', async function() {
+        if (!isMappingReady) {
+          mappingErrorText.textContent = 'Please complete all mappings before sending emails.';
+          mappingError.classList.add('show');
+          return;
+        }
+
+        if (isSending) {
+          alert('Emails are already being sent. Please wait or stop the current process.');
+          return;
+        }
+
+        const senderEmail = senderEmailInput.value.trim();
+        const appPassword = appPasswordInput.value.trim();
+
+        if (!senderEmail || !appPassword) {
+          alert('Please fill in Sender Email and App Password first.');
+          return;
+        }
+
+        if (!validatedData || !validatedData.valid_records || validatedData.valid_records.length === 0) {
+          alert('No valid records to send.');
+          return;
+        }
+
+        // Validate delay inputs
+        if (!validateDelayInputs()) {
+          alert('Please fix the delay validation errors before sending.');
+          return;
+        }
+
+        const totalEmails = validatedData.valid_records.length;
+        const minVal = parseFloat(minDelayValue.value) || 0;
+        const maxVal = parseFloat(maxDelayValue.value) || 0;
+        
+        // Estimate total time (in minutes)
+        if (minVal > 0 || maxVal > 0) {
+          const avgDelay = (minVal + maxVal) / 2; // in seconds
+          const totalTime = (avgDelay * totalEmails) / 60; // in minutes
+          
+          if (totalTime > 5) {
+            if (!confirm('You are about to send ' + totalEmails + ' emails with random delays between ' + 
+              minVal + ' and ' + maxVal + ' seconds.\n\n' +
+              'Estimated total time: ~' + Math.ceil(totalTime) + ' minutes.\n\nDo you want to continue?')) {
+              return;
+            }
+          }
+        }
+
+        // Build mappings
+        const mappings = {};
+        document.querySelectorAll('.mapping-select').forEach(select => {
+          const variable = select.dataset.variable;
+          const column = select.value;
+          if (column) {
+            mappings[variable] = column;
+          }
+        });
+
+        // Prepare records with personalized content
+        const records = validatedData.valid_records.map(record => {
+          const personalizedSubject = replacePlaceholdersWithMapping(subjectTemplate.value, record);
+          const personalizedBody = replacePlaceholdersWithMapping(bodyTemplate.value, record);
+          return {
+            ...record,
+            personalized_subject: personalizedSubject,
+            personalized_body: personalizedBody
+          };
+        });
+
+        // Close mapping panel
+        closeMappingPanel();
+
+        // Start sending with random delay
+        try {
+          await sendEmailsWithRandomDelay(records, senderEmail, appPassword, mappings);
+        } catch (error) {
+          console.error('Error sending emails:', error);
+          showNotification('Error sending emails: ' + error.message, 'error');
+        }
+      });
+
+      // ===================================================================
+      // FILE INPUT HANDLERS
+      // ===================================================================
+
       importInput.addEventListener('change', function(e) {
         if (this.files && this.files.length > 0) {
           const file = this.files[0];
           const ext = file.name.split('.').pop().toLowerCase();
-          const supported = ['csv', 'txt', 'pdf', 'docx'];
-          
-          if (!supported.includes(ext)) {
-            showNotification('Unsupported file format. Please upload CSV, TXT, PDF, or DOCX.', 'error');
-            this.value = '';
+
+          if (ext !== 'csv') {
+            const supported = ['csv', 'txt', 'pdf', 'docx'];
+            if (!supported.includes(ext)) {
+              showNotification('Unsupported file format. Please upload CSV, TXT, PDF, or DOCX.', 'error');
+              this.value = '';
+              return;
+            }
+
+            if (file.size === 0) {
+              showNotification('Uploaded file is empty. Please select a file containing email addresses.', 'error');
+              this.value = '';
+              return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            showNotification('Processing file...', 'info');
+
+            fetch('/extract-emails', {
+              method: 'POST',
+              body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                if (data.emails && data.emails.length > 0) {
+                  bulkEmailList.value = data.emails.join(', ');
+                  showNotification(data.message + ' ' + data.count + ' email addresses extracted.', 'success');
+                } else {
+                  showNotification('No valid email addresses found in the uploaded file.', 'error');
+                }
+              } else {
+                showNotification(data.message, 'error');
+              }
+            })
+            .catch(error => {
+              showNotification('Unable to process the uploaded file. Please upload a valid supported file.', 'error');
+            });
             return;
           }
-          
+
           if (file.size === 0) {
             showNotification('Uploaded file is empty. Please select a file containing email addresses.', 'error');
             this.value = '';
             return;
           }
-          
-          processFile(file);
+
+          processCSVFile(file);
         }
       });
-      
+
       if (importDropZone) {
         ['dragenter', 'dragover'].forEach(eventName => {
           importDropZone.addEventListener(eventName, function(e) {
@@ -2557,7 +5390,7 @@
             this.classList.add('dragover');
           });
         });
-        
+
         ['dragleave', 'drop'].forEach(eventName => {
           importDropZone.addEventListener(eventName, function(e) {
             e.preventDefault();
@@ -2565,29 +5398,57 @@
             this.classList.remove('dragover');
           });
         });
-        
+
         importDropZone.addEventListener('drop', function(e) {
           const dt = e.dataTransfer;
           if (dt.files && dt.files.length > 0) {
             const file = dt.files[0];
             const ext = file.name.split('.').pop().toLowerCase();
             const supported = ['csv', 'txt', 'pdf', 'docx'];
-            
+
             if (!supported.includes(ext)) {
               showNotification('Unsupported file format. Please upload CSV, TXT, PDF, or DOCX.', 'error');
               return;
             }
-            
+
             if (file.size === 0) {
               showNotification('Uploaded file is empty. Please select a file containing email addresses.', 'error');
               return;
             }
-            
+
             const dt2 = new DataTransfer();
             dt2.items.add(file);
             importInput.files = dt2.files;
-            
-            processFile(file);
+
+            if (ext === 'csv') {
+              processCSVFile(file);
+            } else {
+              const formData = new FormData();
+              formData.append('file', file);
+
+              showNotification('Processing file...', 'info');
+
+              fetch('/extract-emails', {
+                method: 'POST',
+                body: formData
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  if (data.emails && data.emails.length > 0) {
+                    bulkEmailList.value = data.emails.join(', ');
+                    showNotification(data.message + ' ' + data.count + ' email addresses extracted.', 'success');
+                  } else {
+                    showNotification('No valid email addresses found in the uploaded file.', 'error');
+                  }
+                } else {
+                  showNotification(data.message, 'error');
+                }
+              })
+              .catch(error => {
+                showNotification('Unable to process the uploaded file. Please upload a valid supported file.', 'error');
+              });
+            }
           }
         });
       }
@@ -2735,7 +5596,7 @@
         }, 1200);
         
         setTimeout(() => {
-          addStep('Reading recipient list...', `Found ${totalRecipients} recipients`, 'done');
+          addStep('Reading recipient list...', 'Found ' + totalRecipients + ' recipients', 'done');
           updateUrl('https://email-sender.app/recipients');
           updateStats(0, 0, totalRecipients, 'Ready');
           updateProgress(0, totalRecipients, 'Starting...');
@@ -2758,19 +5619,19 @@
             const recipient = recipients[index];
             const currentIndex = index + 1;
             
-            addStep(`Sending email to ${recipient}...`, `Recipient ${currentIndex} of ${recipients.length}`, 'loading');
-            updateUrl(`https://email-sender.app/sending/${recipient}`);
+            addStep('Sending email to ' + recipient + '...', 'Recipient ' + currentIndex + ' of ' + recipients.length, 'loading');
+            updateUrl('https://email-sender.app/sending/' + recipient);
             updateStats(sentEmails, failedEmails, recipients.length - currentIndex + 1, recipient);
-            updateProgress(currentIndex, recipients.length, `Sending ${currentIndex}/${recipients.length}`);
+            updateProgress(currentIndex, recipients.length, 'Sending ' + currentIndex + '/' + recipients.length);
             
             setTimeout(() => {
               const success = Math.random() > 0.1;
               if (success) {
                 sentEmails++;
-                addStep(`Email sent to ${recipient}`, 'Delivered successfully', 'done');
+                addStep('Email sent to ' + recipient, 'Delivered successfully', 'done');
               } else {
                 failedEmails++;
-                addStep(`Failed to send to ${recipient}`, 'Connection error', 'error');
+                addStep('Failed to send to ' + recipient, 'Connection error', 'error');
               }
               updateStats(sentEmails, failedEmails, recipients.length - currentIndex, recipient);
             }, 800);
@@ -3053,7 +5914,7 @@
         if (email.attachments && email.attachments.length > 0) {
           let attachmentHtml = '<div class="detail-attachments"><strong>Attachments:</strong><br>';
           email.attachments.forEach(att => {
-            attachmentHtml += `<span class="attachment-item"><i class="fas fa-paperclip"></i> ${att}</span>`;
+            attachmentHtml += '<span class="attachment-item"><i class="fas fa-paperclip"></i> ' + att + '</span>';
           });
           attachmentHtml += '</div>';
           detailAttachments.innerHTML = attachmentHtml;
@@ -3067,7 +5928,7 @@
         if (!sessionId || !isConnected || isLoading) return;
 
         isLoading = true;
-        const folderNameDisplay = document.querySelector(`.sidebar-folders li[data-folder="${folder}"]`)?.dataset?.label || folder;
+        const folderNameDisplay = document.querySelector('.sidebar-folders li[data-folder="' + folder + '"]')?.dataset?.label || folder;
         folderName.textContent = folderNameDisplay;
         folderIcon.className = 'fas ' + (folderIcons[folder] || 'fa-inbox');
         
@@ -3310,7 +6171,6 @@
       // Detail Back
       detailBack.addEventListener('click', function() {
         switchView('list');
-        // Refresh the list when going back (but use cache if available)
         if (isConnected) {
           fetchEmails(currentFolder, false);
         }
